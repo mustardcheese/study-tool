@@ -1,0 +1,115 @@
+\input{cribsheet}
+\begin{document}
+\sheettitle{11}{Memory}{Weight: low to medium \textbar{} Seen: no sample exam problem}
+\begin{glancebox}
+\begin{multicols}{4}
+\gl{AMAT}{$= t_{hit} + m\cdot t_{pen}$. L11 goals: lower $m$; raise overlapped latency.}
+\gl{}{$\text{Cycles}_{MemStall} = \text{Misses}\times(\text{MissLat}_{Total} - \text{MissLat}_{Overlapped})$.}
+\gl{3 Cs:}{\textbf{compulsory} = first access to the block; \textbf{capacity} = also misses in a FA cache of the same size (gone with infinite size); \textbf{conflict} = hits in that FA cache (gone with full associativity).}
+\gl{Larger cache}{$\to$ fewer capacity misses; \textbf{higher assoc.} $\to$ fewer conflict misses; both $\to$ \textbf{longer hit time}: compare AMAT.}
+\gl{Victim cache:}{small FA cache of recently evicted blocks $\to$ cheap conflict misses.}
+\gl{SRAM 6T/bit:}{CMOS, fast, static. \textbf{DRAM 1T (+1 capacitor)/bit:} DRAM process, dense, dynamic.}
+\gl{DRAM read is destructive:}{cell charge shares with bitline $\to$ cell $\approx V_{dd}/2$; row buffer holds the row $\to$ write back.}
+\gl{Refresh:}{charge leaks even with no access $\to$ read + rewrite every row periodically. That is why ``dynamic''.}
+\gl{Static $\ne$ non-volatile:}{SRAM and DRAM lose data without power; flash/HDD/DVD keep it.}
+\gl{RAS}{= row address strobe (row $\to$ row buffer). \textbf{CAS} = column address strobe (pick word from row buffer).}
+\gl{DDR:}{data on both clock edges; command frequency (RAS/CAS delay) unchanged.}
+\gl{DRAM model (assumed, not on slides):}{new row $= t_{RAS} + t_{CAS} + t_{data}$; open row $= t_{CAS} + t_{data}$. CPU cyc/bus cyc $= f_{CPU}/f_{bus}$. State the model on the exam.}
+\gl{Mem controller:}{reorder/coalesce to cut row accesses; must keep RAW, WAW, WAR (no memory renaming).}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{2pt}
+\begin{multicols*}{3}
+\begin{problemtype}{Short-answer concepts (SRAM vs DRAM, destructive read, refresh, DDR, prefetch, non-blocking)}{slides}
+\look ``Why\dots'', ``What is the difference\dots'', ``Explain'', one or two sentences.\par
+\solve 1. Name the mechanism. 2. Give the cause (physics or structure). 3. Give the consequence (cost/benefit). Use the table in Comparisons.\par
+\mind Answers are 1--2 sentences + the key word (destructive, leakage, row buffer, both edges, pollution, binding).\par
+\trap ``SRAM is non-volatile'' (wrong; static = no refresh while powered). ``DDR halves RAS/CAS delay'' (wrong; only data transfer). ``Prefetch lowers memory latency'' (wrong; memory latency is the same; the fetch starts earlier, so load-to-use latency drops). ``Victim hit = L1 hit'' (wrong; L1 miss, small penalty).\par
+\eg Q: Why must DRAM write data back after a read? A: The read is destructive: the cell capacitor shares its charge with the bitline, so after the read the cell holds $\approx V_{dd}/2$. The sense amps latch the row in the row buffer, and the chip writes the row back into the cells.
+\end{problemtype}
+
+\begin{problemtype}{DRAM access-sequence latency (SDRAM, DDR, scheduled)}{slides (no answer)}
+\look bus (FSB) frequency, CPU frequency, RAS delay, CAS delay, sequence like \code{A0, A1, B0} (letter = row, digit = column), ``with DDR?'', ``scheduling in memory controller''.\par
+\solve
+\begin{enumerate}
+\item Write the model (state it on the exam): one open row, starts closed; one access at a time.
+\item Cost: new row $= R + C + d$; same row $= C + d$. Slides do not fix $d$. Model 1 (assumed): $d = 1$ bus cycle (SDRAM), $0.5$ (DDR). Model 2: $d = 0$ (then DDR = SDRAM).
+\item Walk the list: mark each access ``new'' if its row $\ne$ previous row.
+\item Total $= n_{new}(R+C+d) + n_{same}(C+d)$.
+\item $\times\, f_{CPU}/f_{bus}$ $\to$ CPU cycles.
+\item Scheduled: group by row (first-arrival order of rows, keep order inside a row) $\to$ $n_{new}$ = number of distinct rows.
+\item Coalesced (all reads): drop repeated addresses.
+\end{enumerate}
+\mind Delays are in bus cycles. 200 MHz bus = 5 ns; 2 GHz CPU = 0.5 ns $\to$ $\times10$. Miss penalty is not a constant: it depends on row hits. AMAT impact: this latency is the last-level miss penalty.\par
+\trap Adding RAS on every access. Applying DDR to RAS/CAS. Reordering a read and write to the same address (RAW/WAR/WAW). Coalescing reads that have a write to the same address between them.\par
+\eg 200 MHz, RAS 4, CAS 3, 2 GHz, \code{A0 A1 B0 C0 C2 C1 C3 D3 D0 C1 A1 A2 A3 C3 C2 D1 D2} (17). New rows at A0, B0, C0, D3, C1, A1, C3, D1 $\to$ 8 new, 9 same. Model 1: SDRAM $8\cdot 8 + 9\cdot 4$ = \textbf{100 bus = 1000 CPU cycles} (avg 58.8/access); DDR $8\cdot 7.5 + 9\cdot 3.5$ = \textbf{91.5 bus = 915 CPU}. Scheduled \code{A0 A1 A1 A2 A3 | B0 | C0 C2 C1 C3 C1 C3 C2 | D3 D0 D1 D2}: 4 new, 13 same $\to$ SDRAM \textbf{84 $\to$ 840}, DDR 75.5 $\to$ 755. + coalesced (13 distinct): SDRAM \textbf{68 $\to$ 680}, DDR 61.5 $\to$ 615. Model 2 ($d=0$, SDRAM = DDR): $8\cdot7+9\cdot3 = 83 \to 830$; scheduled $67 \to 670$; coalesced $55 \to 550$.
+\end{problemtype}
+
+\begin{problemtype}{Classify misses (3 Cs)}{slides}
+\look cache geometry, block-address trace, ``compulsory / capacity / conflict''.\par
+\solve For each miss of the real cache: 1. First access to this block ever? $\to$ \textbf{compulsory}. 2. Else trace a FA LRU cache with the same number of lines: also miss? $\to$ \textbf{capacity}. 3. FA hits $\to$ \textbf{conflict}.\par
+\mind Trace the FA cache separately (its contents differ). FA cache has 0 conflict misses.\par
+\trap Calling every non-first miss ``capacity''.\par
+\eg 64 B DM, 16 B blocks (4 lines, line = block mod 4), trace \code{0 4 0 1 2 0 3 4 0 2}: comp, comp, \textbf{conf}, comp, comp, hit, comp, \textbf{cap} (5 blocks $>$ 4 lines; FA LRU lost 4), \textbf{conf}, hit $\to$ 8 misses = 5 comp + 1 cap + 2 conf.
+\end{problemtype}
+
+\begin{problemtype}{Which design is better (AMAT trade-off)}{slides}
+\look two caches with hit time and miss rate, one miss penalty; victim-cache hit fraction.\par
+\solve 1. AMAT each $= t_{hit} + m\,t_{pen}$. 2. Victim cache (derived): $t_{hit} + m(t_{vc} + (1-h_{vc})\,t_{pen})$. 3. Lowest wins.\par
+\trap Assuming lower miss rate always wins.\par
+\eg X 1 cyc 6\%, Y 2 cyc 3\%. $t_{pen} = 40$: X 3.4, Y \textbf{3.2} (Y wins). $t_{pen} = 20$: X \textbf{2.2}, Y 2.6 (X wins).
+\end{problemtype}
+
+\begin{problemtype}{Loop interchange miss count}{slides}
+\look nested loops over \code{a[i][j]}, element size, block size.\par
+\solve 1. C layout: last index changes first (\code{a[i][j]}, \code{a[i][j+1]} adjacent). 2. Inner loop on last index: misses = array bytes / $B$. 3. Inner loop on first index, row $>$ block, cache cannot hold one block per row: every access misses.\par
+\eg \code{int a[32][32]}, 512 B DM, 32 B blocks (8 ints/block). Column order: \textbf{1024} misses. Interchanged: 4096/32 = \textbf{128} (8$\times$ fewer).
+\end{problemtype}
+
+\sect{Hiding latency and prefetching}
+\begin{itemize}
+\item Latency hiding = overlap miss latency with useful work: non-blocking caches, prefetching.
+\item Prefetch: access happens $\to$ hit, or partial miss if data on its way; does not happen $\to$ \textbf{cache pollution}.
+\item \textbf{Prefetch buffer:} small separate buffer; data goes to cache only when accessed; pollution is a big problem for small caches.
+\end{itemize}
+
+\sect{Comparisons}
+\small
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+ & SRAM & DRAM \\
+\midrule
+Cell & 6T, 2 cross-coupled inverters; wordline + bitlines $b$, $\bar b$ & 1T + capacitor (trench cell); wordline + 1 bitline \\
+Process & normal high-speed CMOS & DRAM process, optimized for density \\
+Read & non-destructive & destructive $\to$ write back from row buffer \\
+Refresh & no (``static'') & yes, leakage (``dynamic'') \\
+Volatile & yes & yes \\
+\bottomrule
+\end{tabularx}
+\par\vspace{2pt}
+\begin{tabularx}{\linewidth}{@{}p{1.9cm} X@{}}
+\toprule
+Pair & Difference \\
+\midrule
+Blocking vs non-blocking cache & blocking: one access at a time, others wait during a miss; non-blocking: serves other requests during a miss \\
+Hit under miss vs miss under miss & HUM: hits during 1 miss, 2nd miss waits; MUM: hits and misses during other misses; memory must allow multiple pending requests \\
+Binding vs non-binding prefetch & binding = faulting register prefetch = normal load moved up, address must be OK, uses a register; non-binding = non-faulting cache prefetch, bad address $\to$ NOP, no register change; cost: more overhead (load still there), ISA change, cache must tell prefetch from load \\
+SW vs HW prefetch & SW: instructions in code; HW: monitors miss traffic, injects requests; cannot be too aggressive (bandwidth contention, pollution) \\
+\bottomrule
+\end{tabularx}
+\normalsize\par
+
+\sect{DRAM chip organization and read}
+\textbf{Parts:} memory cell array $\to$ sense amps $\to$ row buffer $\to$ column decoder $\to$ data bus; row decoder takes row address.\par
+\textbf{Read:} 1. Row address $\to$ row decoder $\to$ one wordline. 2. Whole row $\to$ bitlines $\to$ sense amps $\to$ \textbf{row buffer}. 3. Column address $\to$ column decoder $\to$ word to data bus. 4. Same row again: only step 3 (columns need not be sequential).\par
+Row buffer $\approx$ reading a full cache line, sending one word at a time. \textbf{FPM (fast-page mode)} DRAM: row holds a complete page; row address held constant, fast reads within the page.\par
+\textbf{Destructive read:} wordline on $\to$ small bitline swing $\to$ sense amp drives to $V_{dd}$ or 0; cell left $\approx V_{dd}/2$ for a stored 0 or 1.\par
+\textbf{SDRAM:} RAS + row addr $\to$ row access $\to$ CAS + column addr $\to$ column access $\to$ burst of data (burst length).
+
+\sect{Reducing miss rate (also see glance)}
+\textbf{Larger blocks:} help if spatial locality; fixed size $\to$ fewer lines $\to$ miss rate rises again (4 KB: min near 64 B).
+\textbf{Pseudo-assoc.:} DM; miss in primary entry $\to$ try another entry (like way prediction).
+\textbf{Compiler:} loop interchange (spatial locality), blocking (temporal locality).\par
+
+\end{multicols*}
+\end{document}

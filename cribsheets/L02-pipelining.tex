@@ -1,0 +1,126 @@
+\input{cribsheet}
+\begin{document}
+\sheettitle{02}{Pipelining Review}{Weight: low \textbar{} Seen: no sample exam problem}
+\begin{glancebox}
+\begin{multicols}{3}
+\gl{Stages:}{IF, ID, EX, MEM, WB; a latch after each of the first 4; each cycle every instr moves 1 stage.}
+\gl{1-cycle design:}{CPI = 1; cycle time = \textbf{sum} of stage delays (fits the slowest instr).}
+\gl{Pipeline cycle:}{\textbf{max} stage delay (+ latch delay if given).}
+\gl{Latency:}{1 instr = \#stages $\times$ cycle time; \textbf{longer} than the 1-cycle design.}
+\gl{Throughput:}{1 instr/cycle after warm-up. Pipelining improves throughput, NOT latency.}
+\gl{Speedup:}{1-cycle time / pipeline cycle $= \sum t / \max t$ (no latch). Ideal = \#stages.}
+\gl{Bottleneck:}{only a shorter \textbf{longest} stage shortens the cycle.}
+\gl{$N$ instr, $k$ stages:}{$N + k - 1$ cycles with no stalls.}
+\gl{Data stall:}{value made in stage $P$, next instr needs it in stage $Q$ $\to$ $P-Q$ stall cycles.}
+\gl{Branch penalty:}{resolved in stage $B$ $\to$ \textbf{$B-1$} cycles (L03 s2). B = 32 $\to$ 31.}
+\gl{CPI with stalls:}{$1 + \sum$ (freq $\times$ stall cycles); time = CPI $\times$ cycle.}
+\gl{More stages:}{faster clock, but bigger $B-1$ and $P-Q$ (Pentium 4: $>$30 stages).}
+\gl{Forwarding (background):}{5-stage: ALU$\to$next 0 stalls, load$\to$next 1 stall.}
+\gl{Slide numbers:}{IF 1.0, ID 0.6, EX 0.9, MEM 1.2, WB 0.4 ns $\to$ sum 4.1, max 1.2, latency 6.0, speedup 3.42 (ideal 5).}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols}{3}
+\begin{problemtype}{Cycle time, latency, speedup from a stage-delay table}{slides}
+\look list of stage delays (ns/ps), ``clock cycle time'', ``latency of one instruction'', ``speedup due to pipelining'', ``ideal speedup'', latch/register delay.\par
+\solve
+\begin{enumerate}
+\item 1-cycle cycle time = sum of stage delays.
+\item Pipeline cycle time = max stage (+ latch delay $L$ if given).
+\item Pipeline latency = $k \times$ cycle time.
+\item Speedup = (1-cycle time per instr) / (pipeline cycle time) (CPI = 1 for both).
+\item Ideal = $k$.
+\item Bottleneck = longest stage; improving another stage changes nothing.
+\end{enumerate}
+\mind Latency worse, throughput better (``we are after throughput''). Both designs have CPI 1, so speedup is the ratio of cycle times. The 1-cycle design has no latches (assumed; state it).\par
+\trap Using the sum as the pipeline cycle. Latency = sum (it is $k \times$ max). Saying speedup = $k$. Forgetting latch delay in the pipeline cycle. Improving a non-longest stage.\par
+\eg (slides) 1.0, 0.6, 0.9, 1.2, 0.4 ns. 1-cycle: 4.1 ns, latency 4.1. Pipeline: 1.2 ns, latency $5 \times 1.2 = 6.0$ ns. Speedup $4.1/1.2 =$ \textbf{3.42}. With latch 0.1 ns (computed): cycle 1.3, latency 6.5, speedup $4.1/1.3 =$ \textbf{3.15}. Split MEM into 2 $\times$ 0.6 ns (computed): 6 stages, max = IF 1.0, latency 6.0, speedup \textbf{4.1}.
+\end{problemtype}
+
+\begin{problemtype}{Total time for $N$ instructions (warm-up)}{slides}
+\look ``$N$ instructions'', ``no dependences/stalls'', total time, speedup for a program.\par
+\solve
+\begin{enumerate}
+\item Cycles $= N + k - 1$ (first completes at end of cycle $k$, then 1 per cycle).
+\item Time = cycles $\times$ cycle time.
+\item 1-cycle time $= N \times$ sum.
+\item Speedup = ratio; $N \to \infty$ gives sum/max.
+\end{enumerate}
+\mind Warm-up matters only for small $N$. Add stall cycles to the count when dependences are given.\par
+\trap $N \times k$ cycles. $N + k$ (off by one). Using latency per instruction.\par
+\eg (slide delays, computed) $N=1000$: $1004 \times 1.2 = 1204.8$ ns vs $1000 \times 4.1 = 4100$ ns $\to$ speedup \textbf{3.40} (limit 3.42). $N = 3$: $7 \times 1.2 = 8.4$ ns vs 12.3 ns $\to$ 1.46.
+\end{problemtype}
+
+\begin{problemtype}{Dependence stalls in a deep pipeline (control and data)}{slides}
+\look stage numbers for branch resolution, load data arrival, and operand use; ``how many cycles wait''.\par
+\solve
+\begin{enumerate}
+\item Data: wait $= P - Q$ ($P$ = stage where the value is produced, $Q$ = stage where the consumer needs it). Back-to-back dependent pair.
+\item Control: branch resolves at the end of cycle $B$; the correct fetch is in cycle $B+1$; fetch cycles $2..B$ are unknown $= B-1$ cycles (L03 s2, course convention). Same as data with $P=B$, $Q=1$ (IF).
+\item Dependent instr $d$ apart ($d=1$: next): stall $= \max(0, P-Q-(d-1))$ (derived).
+\item Total stalls $\times$ cycle time = lost time.
+\end{enumerate}
+\mind Deeper pipeline $\to$ larger $P-Q$ and $B-1$ $\to$ CPI above 1. If the exam statement gives its own count, use it.\par
+\trap Using $P$ alone. Writing $B$: slide 15 asks ``what did we fetch for 32 cycles?'', but that count includes the branch's own fetch; the unknown fetches are $B-1$. Write $B-1$ unless the statement defines the penalty. Forgetting stall cycles complete no instruction.\par
+\eg (slide) \code{LW R1,0(R2)} value in stage 40; \code{ADD R2,R3,R1} needs it in stage 25 $\to$ wait $40-25 =$ \textbf{15 cycles}. Branch compared in stage 32 $\to$ $32-1 =$ \textbf{31} unknown-fetch cycles. Computed: branch in 9, load value in 12, ADD needs in 7: control 8, data 5.
+\end{problemtype}
+
+\begin{problemtype}{CPI with branch penalty}{slides, derived}
+\look branch frequency $f_b$, misprediction rate $m$, stage where branch resolves, ``effective CPI'', ``speedup''.\par
+\solve
+\begin{enumerate}
+\item Penalty $= B - 1$ cycles for each mispredicted branch.
+\item $\text{CPI} = 1 + f_b \cdot m \cdot (B-1)$.
+\item Time per instr = CPI $\times$ cycle time.
+\item Compare designs by time, not CPI.
+\end{enumerate}
+\mind Stall on every branch (no predictor): $m = 1$. Predict not-taken: $m$ = fraction taken. $f_b \approx 0.2$ (L03 s2).\par
+\trap Applying the penalty to every instruction. Comparing CPI between designs with different cycle times.\par
+\eg (computed) $f_b=0.2$, $m=0.1$, resolve in stage 3 $\to$ CPI $= 1 + 0.2 \times 0.1 \times 2 =$ \textbf{1.04}. Resolve in stage 32: $1 + 0.2 \times 0.1 \times 31 =$ \textbf{1.62}.
+\end{problemtype}
+
+\sect{Three designs compared}
+{\small\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{0.9in} >{\raggedright}X >{\raggedright}p{0.55in} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Design & Cycle & CPI & Problem \\
+\midrule
+Multi-cycle (microcode, bus datapath) & short & $\ge 3$ (3 even for NOP) & many cycles per instr \\
+1 instr/cycle & long (slowest instr) & 1 & long clock \\
+Pipeline & short (longest stage) & 1 (ideal) & dependences, latch delay \\
+\bottomrule
+\end{tabularx}}
+
+\sect{Pipelined datapath}
+Latches (pipeline registers) after IF, ID, EX, MEM (4); each cycle every instruction moves 1 stage. Slide shows BEQ resolved in EX (branch adder + mux feeding PC). Data memory in MEM; register write in WB. Instr latency = 5 cycles.
+
+\sect{Speedup limits}
+Speedup $\approx$ \#stages only if stages are balanced, latch delay is 0, no dependences. Real: sum/max (3.42 vs ideal 5).
+
+\sect{Oil analogy}
+Tanker (1M gal, 30 days) vs speedboat (100 gal, 2 days) vs pipeline: care about throughput (gal/day), not latency per gallon.
+
+\sect{5-stage jobs (slide 5 datapath)}
+\textbf{IF} read instr mem, PC+1. \textbf{ID} read register file (RF), sign-extend (SE). \textbf{EX} ALU; BEQ compare + target adder $\to$ PC mux, so $B = 3$ $\to$ 2 cycles. \textbf{MEM} data mem load/store. \textbf{WB} write RF.
+
+\sect{Hazards and forwarding (background, not on L02 slides)}
+\textbf{RAW} (read after write): consumer needs a value the producer has not written yet. Use $P-Q$ with these stages:
+\begin{itemize}
+\item Forwarding (bypass) ALU$\to$ALU: $P$ = EX(3), $Q$ = EX(3) $\to$ \textbf{0}.
+\item Load-use: $P$ = MEM(4), $Q$ = EX(3) $\to$ \textbf{1} stall, even with forwarding.
+\item No forwarding, RF write in 1st half of WB, read in 2nd half of ID: \textbf{2} stalls for the next instr.
+\end{itemize}
+{\small\begin{tabular}{@{}l*{7}{c}@{}}
+cycle & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\ \midrule
+\code{LW R1} & IF & ID & EX & MEM & WB & & \\
+\code{ADD ,R1} & & IF & ID & \textbf{stall} & EX & MEM & WB \\
+\end{tabular}}\par
+\textbf{Structural}: two instrs need one unit in the same cycle. \textbf{Control}: branches ($B-1$ above).
+
+\sect{Where pipelining enters other problems}
+\begin{itemize}
+\item \textbf{Iron law} (L01): time = IC $\times$ CPI $\times$ cycle. Pipelining cuts the cycle; stalls raise CPI. E.g.\ (computed) 20\% loads, half used by the next instr: CPI $= 1 + 0.2 \times 0.5 \times 1 = 1.1$; $1.1 \times 1.2 = 1.32$ ns/instr vs 4.1 $\to$ speedup \textbf{3.11}.
+\item \textbf{Branch prediction} (L03): misprediction costs $B-1$; PT ``CPI with branch penalty''.
+\item \textbf{Tomasulo / VLIW}: a pipelined unit starts a new op each cycle; a non-pipelined unit is busy $L$ cycles (course/01-CONVENTIONS T7).
+\end{itemize}
+\end{multicols}
+\end{document}

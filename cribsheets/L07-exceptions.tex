@@ -1,0 +1,298 @@
+\input{cribsheet}
+\begin{document}
+\sheettitle{07}{Exceptions, Load/Store Queue (1/2): concepts and reference}{Weight: medium \textbar{} Seen: MT P5c}
+\begin{glancebox}
+\begin{multicols}{3}
+\gl{Fault = result.}{At execute: note the fault in the ROB entry, do not expose it. At \textbf{commit}: expose it.}
+\gl{Exam timeline}{(fault found at execute, cycle $E$): $W$: writes ``fault mark'' (not a value) as usual. $W$ to $C-1$: everything goes on as in the normal table; dependents execute with the bad operand. $C$ (its normal commit cycle): NOT committed; flush it + all younger (ROB, RS). $C+1$: fetch 1st handler instruction; RS + ROB empty.}
+\gl{Commit cycle:}{$C_i = \max(W_i + 1,\ C_{i-1} + 1)$; one commit per cycle, program order.}
+\gl{Outside world sees:}{all instructions before the first fault \textbf{in program order}, then that fault. Faults of younger or wrong-path instructions ``never happened''.}
+\gl{Precise:}{earlier instructions done; later ones did not change state; faulting one: may or may not, by ISA; \textbf{exam key: NOT committed.}}
+\gl{Interrupt}{= external, asynchronous, between instructions. \textbf{Exception (trap)} = internal, synchronous.}
+\gl{Store}{writes memory only at \textbf{commit}.}
+\gl{Load value =}{\textbf{youngest EARLIER store, SAME address; none $\to$ cache.}}
+\gl{Disambiguation:}{load waits until ALL earlier store addresses are known (yes/no question). \textbf{Forwarding:} which store (answer = instruction IDs).}
+\gl{Checkpoint recovery:}{(1) mark wrong path (commit as NOPs); (2) free younger checkpoints; (3) RAT $\leftarrow$ checkpoint of the mispredicted branch; (4) fetch correct path.}
+\end{multicols}
+\end{glancebox}
+
+\raggedcolumns\setlength{\parskip}{3pt}\setlist{itemsep=1.5pt,parsep=0pt}
+\begin{multicols*}{3}
+\sect{Interrupts vs. exceptions}
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+ & \textbf{Interrupt} & \textbf{Exception (trap)} \\
+\midrule
+Cause & external: network, keyboard, internal timer & internal: overflow, parity error, page fault \\
+Timing & asynchronous & synchronous \\
+Handling & between instructions; suspend + resume & handler must remedy; then retire + continue, or abort \\
+\bottomrule
+\end{tabularx}
+\par
+Exception = unprogrammed control flow; system handler runs, then returns.
+
+\sect{Which stage causes which exception}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Stage & Exceptions \\
+\midrule
+Fetch & instruction page fault, misaligned access, protection violation \\
+Decode & undefined / illegal opcode \\
+Execute & arithmetic exception \\
+Memory & data page fault, misaligned access, protection violation, memory error \\
+\bottomrule
+\end{tabularx}
+\par
+
+\sect{Why speculation is safe}
+ROB keeps program order and holds results; architected state (ARF, memory) changes only at commit; rename recovery restores RAT $\to$ can (1) undo, (2) resume. Results stay in ROB until oldest AND non-speculative.
+
+\sect{Misprediction recovery: two methods}
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+ & \textbf{Wait for commit} & \textbf{Checkpoints} \\
+\midrule
+Steps & branch commits $\to$ flush wrong path $\to$ fetch correct path & see PT4 (page 2) \\
+Correct path starts & after branch commits (slow: mispredict known long before) & at detection \\
+Wrong-path instrs & flushed & marked, commit as NOPs \\
+Hardware & none extra & RAT copy per branch + free pool \\
+\bottomrule
+\end{tabularx}
+\par
+Why not fetch at once without checkpoints: new instructions would read RAT mappings made by wrong-path instructions; must ``neutralize'' them first.
+
+\columnbreak
+\sect{Memory dependences}
+\begin{itemize}
+\item Status: control deps $\to$ branch prediction; false reg deps $\to$ renaming; RAW reg deps $\to$ RS wakeup; exceptions/mispredicts $\to$ ROB. Memory deps remain.
+\item Store writes memory at commit (cancelled store must not garble memory).
+\item Why only memory: register specifiers are absolute (``R1'' = one location); memory specifiers are ambiguous (\code{0(R1)} = location given by the value of R1; changes with the pointer; known only after address computed).
+\item Load R3=0[R6] (miss) $\to$ Add R7=R3+R9 $\to$ Store R4$\to$0[R7] (address unknown) $\to$ Sub R1 $\to$ Load R8=0[R1] (hit, runs early). R1 $\neq$ R7: correct. R1 = R7: should get R4, did not.
+\end{itemize}
+\begin{tabularx}{\linewidth}{@{}X l@{}}
+\toprule
+\textbf{Case} & \textbf{Result} \\
+\midrule
+A st foo; B ld bar from mem & OK \\
+A st foo; B ld foo from mem & wrong: stale value \\
+A st foo; B ld foo forwarded from A & OK \\
+A st foo; B st foo; C ld foo gets A & wrong: should use B \\
+A st foo; B ld bar gets A & wrong; ``usually can't happen'' \\
+\bottomrule
+\end{tabularx}\par\vspace{3pt}
+\begin{tabularx}{\linewidth}{@{}l X l@{}}
+\toprule
+\textbf{Problem} & \textbf{Question} & \textbf{Answer} \\
+\midrule
+Disambiguation & load: any earlier unexecuted store to my address? & yes/no \\
+Store-to-load forwarding & load: which earlier store? store: which later loads? & instruction IDs \\
+\bottomrule
+\end{tabularx}
+\par
+
+\sect{Slide-18 LSQ, load by load (table on page 2)}
+Stores: 2 S 0x3410=25, 3 S 0x3290=$-$17, 7 S 0x3290=0. Cache at start: 0x3290=42, 0x3300=1, 0x3410=38, 0x3418=1234.\par
+\begin{minipage}[t]{\linewidth}\small
+\begin{tabular}{@{}r l l l r l@{}}
+\toprule
+Ld & Addr & Older st, same addr & Action & Value & St 7 addr ? \\
+\midrule
+1 & 3290 & none & cache & 42 & go \\
+4 & 3418 & none & cache & 1234 & go \\
+5 & 3290 & 3 & fwd 3 & $-$17 & go \\
+6 & 3300 & none & cache & 1 & go \\
+8 & 3410 & 2 & fwd 2 & 25 & wait \\
+9 & 3290 & 3, 7 & fwd 7 (youngest) & 0 & wait \\
+10 & 3300 & none & cache & 1 & wait \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par
+Last column: store 7's address not yet computed. Loads 8, 9, 10 wait (load 10 too, though its address differs); 1, 4, 5, 6 go. The slide's cache picture (0x3290=$-$17, 0x3410=25) = state after stores 2 and 3 commit, before store 7. After all commit: 0x3290=0.
+
+\columnbreak
+\sect{LSQ and ROB}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Step & Load / store \\
+\midrule
+Issue & allocate LSQ entry (+ ROB entry, RS) \\
+Execute & (1) generate address: update/lookup LSQ; (2) produce result: update ROB, mark done \\
+Commit & ST: send value to memory; move LSQ head (+ ROB head) \\
+\bottomrule
+\end{tabularx}
+\par
+LSQ: L/S, address, value; program order. Disambiguation: loads cannot execute until all earlier store addresses computed. Forwarding: broadcast/search entire LSQ for match.
+
+\sect{Cost of in-order loads}
+8 instrs A-H, deps A$\to$C, B$\to$C, B$\to$D, E$\to$F, D$\to$G, F$\to$G; A, B, E, H start the graph. Free order: 3 levels $\to$ ILP $= 8/3 = 2.67$. Loads not allowed out of order: one level each (A, B, C/D, E, F, G, H) $\to$ 7 cycles, IPC $= 8/7 = 1.14$. ``No support for OOO load execution can reduce your ILP.''
+
+\sect{Variations}
+\begin{itemize}
+\item Fault on a different instruction Ix: flush cycle $= C_x$, handler fetch $= C_x+1$, flushed = Ix..last.
+\item ``Which registers changed in the ARF?'': only destinations of instructions with $C < C_x$.
+\item Mispredicted branch with ``wait for commit'': same flush at its commit, but the branch itself commits; then fetch correct path.
+\end{itemize}
+
+\sect{ROB + exception: what happens at commit}
+Each cycle, look at the ROB head:
+\begin{enumerate}
+\item No result yet: nothing commits.
+\item Done, no fault: commit. ARF $\leftarrow$ value (store: memory $\leftarrow$ value); RAT $\to$ ARF if RAT still names this entry; free the entry.
+\item Done, fault mark: NOT committed. Flush ROB, all RS, LSQ; RAT: all $\to$ ARF. Next cycle: fetch 1st handler instruction.
+\end{enumerate}
+\textbf{State, MT P5c cycle 15} (I4 at head, overflow):\par
+\begin{minipage}[t]{\linewidth}\small
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+ & \textbf{Before} & \textbf{After} \\
+\midrule
+ROB & I4 (ovf), I5, I6 (bad), I7 & empty \\
+RS & I5, I7 & empty \\
+RAT & R1$\to$I7, R2$\to$I6, R3$\to$I4 & all $\to$ ARF \\
+ARF & R1 = I2, R2 = I3 & same; R3 old \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par
+Cycle 16: fetch handler; it sees results of I1-I3 only.
+\end{multicols*}
+
+\newpage
+\sheettitle{07}{Exceptions, Load/Store Queue (2/2): problem types}{Weight: medium \textbar{} Seen: MT P5c}
+\begin{glancebox}[HOW TO SOLVE]
+\begin{multicols}{3}
+\gl{Precise exception:}{fill Commit first, $C_i=\max(W_i+1,C_{i-1}+1)$. Then for each asked cycle list the normal events from the table.}
+\gl{Cycle $W_x$:}{Ix writes normally; result = fault mark, not a value.}
+\gl{Cycles before $C_x$:}{``same as with no fault''; name each dependent that begins to execute with the fault mark; name older commits.}
+\gl{Cycle $C_x$:}{Ix tries to commit; fault acted on now; NOT committed; flush Ix and all younger (name them).}
+\gl{Cycle $C_x+1$:}{fetch first handler instruction; all RS and ROB empty.}
+\gl{Load value (LSQ):}{scan UP for stores to the same address; nearest (youngest) one $\to$ its value; none $\to$ initial cache value. Final cache = last store to each address in program order.}
+\gl{Unknown store address}{at entry $k$: every load after $k$ waits, even if its address will differ; loads before $k$ may go.}
+\gl{Which fault is seen:}{order by program order, not time; remove wrong-path instructions; first remaining faulting F raises at $C_F$; all before F commit, then F's fault; younger faults never seen.}
+\gl{Mispredict with checkpoints:}{checkpoint = RAT copy at each branch issue; on mispredict of X mark younger entries, free younger checkpoints, RAT $\leftarrow$ X's checkpoint, fetch at once.}
+\end{multicols}
+\end{glancebox}
+
+\raggedcolumns\setlength{\parskip}{3pt}\setlist{itemsep=1.5pt,parsep=0pt}
+\begin{multicols*}{3}
+\begin{problemtype}{Precise exception in a ROB processor, cycle by cycle}{MT P5c}
+\look ``Ix detects an ... exception when it executes (in cycle N). What happens in the next k cycles''. A Tomasulo + ROB table (Issue, Execute, Write, Commit).\par
+\solve
+\begin{enumerate}
+\item Fill the Commit column first: $C_i = \max(W_i+1, C_{i-1}+1)$.
+\item List the normal events of each asked cycle (writes, executes, issues, commits) from the table.
+\item Cycle $W_x$: Ix writes its result normally; the result is the fault mark, not a value.
+\item Cycles before $C_x$: ``same as with no fault''; name each dependent that begins to execute with the fault mark as operand; name older commits.
+\item Cycle $C_x$: Ix tries to commit; fault acted on now; Ix NOT committed; flush Ix and all younger (name them).
+\item Cycle $C_x+1$: fetch first instruction of the handler; all RS and ROB empty.
+\end{enumerate}
+\mind Older instructions commit normally before $C_x$. Younger instructions still issue/execute/write until the flush. Architected state after flush = results of instructions older than Ix only.\par
+\trap Acting on the fault in its execute cycle (main point of the question). Committing the faulting instruction. Handler fetch in the flush cycle (it is $C_x+1$). Forgetting ``RS and ROB empty''. Forgetting the dependent that uses the bad value.\par
+\vspace{2pt}
+\begin{minipage}[t]{\linewidth}
+\eg MT P5c (key). I4 = \code{ADD R3,R1,R1}, overflow at execute (11). I6 = \code{ADD R2,R3,R4} (issue 11), I7 (issue 13). Cycle of E, W, C:\par
+\small
+\begin{tabular}{@{}l c c c c c c c@{}}
+\toprule
+ & I1 & I2 & I3 & I4 & I5 & I6 & I7 \\
+\midrule
+E & 4 & 9 & 8 & 11 & 12 & 13 & 17 \\
+W & 8 & 10 & 13 & 12 & 16 & 14 & 18 \\
+C & \textbf{9} & \textbf{11} & \textbf{14} & \textbf{15} & \textbf{17} & 18 & 19 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par
+\begin{itemize}
+\item \textbf{12:} I4 writes its result normally; result = ``overflow'', not a value.
+\item \textbf{13:} same as with no overflow, but I6 begins to execute with ``overflow'' as its R3 operand.
+\item \textbf{14:} same as with no overflow (I3 commits).
+\item \textbf{15:} I4 tries to commit; overflow acted on now. I4 does not commit. Flush I4, I5, I6, I7.
+\item \textbf{16:} fetch first instruction of the overflow handler. All RS and the ROB are empty.
+\end{itemize}
+\end{problemtype}
+
+\columnbreak
+\begin{problemtype}{Load-store queue: values of loads, which loads wait}{slides}
+\look An LSQ list (L/S, address, value), oldest first; initial cache contents; ``which loads can execute'' with an unknown store address.\par
+\solve
+\begin{enumerate}
+\item For each load, scan UP (older entries) for stores to the same address.
+\item Nearest (youngest) such store $\to$ its value (forwarding).
+\item None $\to$ initial cache value (stores reach the cache at commit).
+\item Final cache after all commits = last store to each address in program order.
+\item Store address unknown at entry $k$: each later load waits (even to another address); earlier loads may go.
+\end{enumerate}
+\mind Store value stays in the LSQ (forwarding, commit). Load value goes to the ROB (destination = register).\par
+\trap Oldest match instead of youngest. A LATER store. A store's value read from the cache before commit.\par
+\begin{minipage}[t]{\linewidth}
+\eg Cache at start: \code{0x3290}=42, \code{0x3300}=1, \code{0x3410}=38, \code{0x3418}=1234.\par
+\small
+\begin{tabular}{@{}r c l r l@{}}
+\toprule
+\# & L/S & Addr & Value & Source \\
+\midrule
+1 & L & 0x3290 & \textbf{42} & cache \\
+2 & S & 0x3410 & 25 & \\
+3 & S & 0x3290 & $-$17 & \\
+4 & L & 0x3418 & \textbf{1234} & cache \\
+5 & L & 0x3290 & \textbf{$-$17} & store 3 \\
+6 & L & 0x3300 & \textbf{1} & cache \\
+7 & S & 0x3290 & 0 & \\
+8 & L & 0x3410 & \textbf{25} & store 2 (not cache 38) \\
+9 & L & 0x3290 & \textbf{0} & store 7 (not 3) \\
+10 & L & 0x3300 & \textbf{1} & cache \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par
+After all commit: \code{0x3290}=0, \code{0x3410}=25. St 7 address unknown: 8, 9, 10 wait; 1, 4, 5, 6 go.
+\end{problemtype}
+
+\sect{Precise exception: 2nd example (MT P5c format)}
+MUL 4 cycles, not pipelined; ADD 1; 1 CDB. I2 overflows at execute (3).\par
+\begin{minipage}[t]{\linewidth}\small
+\begin{tabular}{@{}l l c c c c@{}}
+\toprule
+ & Instruction & Iss & E & W & C \\
+\midrule
+I1 & \code{MUL R1,R2,R3} & 1 & 2 & 6 & \textbf{7} \\
+I2 & \code{ADD R4,R2,R5} & 2 & 3 & 4 & \textbf{8} \\
+I3 & \code{MUL R6,R4,R7} & 3 & 6 & 10 & 11 \\
+I4 & \code{ADD R8,R6,R1} & 4 & 11 & 12 & 13 \\
+I5 & \code{ADD R9,R5,R5} & 5 & 6 & 7 & 14 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par
+$C_2 = \max(4+1, 7+1) = 8$.
+\textbf{4:} I2 writes ``overflow'' mark; I4 issues.
+\textbf{5:} I5 issues.
+\textbf{6:} I1 writes; I3 executes with ``overflow'' as R4; I5 executes.
+\textbf{7:} I1 commits; I5 writes.
+\textbf{8:} I2 at head: NOT committed; flush I2-I5 (done I5 too).
+\textbf{9:} fetch handler; RS, ROB empty.
+Commit: \textbf{I1 only}. Squashed: \textbf{I2-I5}. Handler: \textbf{cycle 9} $= C_2+1$. ARF changed: R1 only.
+
+\columnbreak
+\begin{problemtype}{Which fault does the outside world see?}{slides}
+\look Several ROB entries with faults found at different times; a mispredicted branch; ``what does the outside world see''.\par
+\solve
+\begin{enumerate}
+\item Order by program order, not by time.
+\item Remove wrong-path instructions (after a mispredicted branch).
+\item First remaining faulting instruction F: it raises the fault when it reaches the ROB head ($C_F$).
+\item Seen: all instructions before F commit, then F's fault. Younger faults never seen.
+\end{enumerate}
+\trap Reporting the fault found first in time. Reporting a wrong-path fault.\par
+\eg A \code{LOAD R1=0[R2]} (miss), B \code{ADD R3=R1+R4}, C \code{SUB R1=R5-R6}, D \code{DIV R4=R7/R1} (div by 0), E \code{LOAD R6=0[R7]} (fault, found first). Miss resolves $\to$ A, B, C commit (3 commits); D at head $\to$ raise divide-by-zero; flush rest of ROB; fetch handler. E's fault ``never happened''. Seen: \textbf{A, B, C, div-by-zero}. Without a ROB, if E faults the world sees ``A, B, fault''; correct is ``A, B, C, D, fault''. If B is a mispredicted branch and E is on the wrong path: fault never seen.
+\end{problemtype}
+
+\begin{problemtype}{Branch-misprediction recovery with RAT checkpoints}{slides}
+\look ROB with several branches, RAT contents, ``mispredicted'', ``which checkpoint''.\par
+\solve
+\begin{enumerate}
+\item At each branch issue: checkpoint = copy of RAT.
+\item On mispredict of branch X: mark all younger ROB entries (commit as NOPs); free checkpoints of younger branches; RAT $\leftarrow$ X's checkpoint; fetch correct path (no wait for commit).
+\end{enumerate}
+\trap Restoring the newest checkpoint. Touching older ROB entries (they stay).\par
+\eg ROB1 \code{ADD R1} (R1$\to$ROB1); ROB2 \code{BEQ} (CP-A: R1$\to$ROB1); ROB3 \code{SUB R2} (R2$\to$ROB3); ROB4 \code{BNE} (CP-B: R1$\to$ROB1, R2$\to$ROB3); ROB5 \code{MUL R1} (R1$\to$ROB5). ROB2 mispredicted $\to$ mark ROB3-5; free CP-B; RAT = CP-A: \textbf{R1$\to$ROB1, R2$\to$ARF}; fetch.
+\end{problemtype}
+\end{multicols*}
+\end{document}

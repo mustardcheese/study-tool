@@ -1,0 +1,123 @@
+\input{cribsheet}
+\begin{document}
+\sheettitle{16}{Many-Core}{Weight: low \textbar{} Seen: no sample exam problem}
+\begin{glancebox}
+\begin{multicols}{3}
+\gl{Power rule:}{$P \propto V^3$, $f \propto V$ $\Rightarrow$ $P \propto f^3$.}
+\gl{$k\times$ cores, same total power:}{per-core $P' = P/k$; $V'/V = f'/f = k^{-1/3}$. $k=2$, 3.8 GHz: slide $0.8V$, 3.0 GHz; exact $0.794V$, 3.02 GHz.}
+\gl{Throughput}{$= k \cdot f'/f$ (if the program scales). $k=2$: $2 \times 0.79 = 1.58\times$, not $2\times$. One thread: slower (0.79$\times$).}
+\gl{Multi-socket:}{full power budget per socket (own pins, cooling).}
+\gl{Threads}{$=$ sockets $\times$ cores $\times$ SMT ways. Ex: $2 \times 16 \times 2 = 64$ threads, 32 cores, 2 packages.}
+\gl{Tile}{= core + L1/L2 + slice of LLC (L3). LLC = all slices.}
+\gl{Static map:}{low index bits = tile, upper = index in tile.}
+\gl{Dynamic map:}{block anywhere; look in local tile, else ask \textbf{home tile}.}
+\gl{Network:}{bus does not scale $\to$ point-to-point, usually \textbf{mesh} (tile same design).}
+\gl{Directory entry}{in the block's \textbf{home tile} (from address); no off-chip access.}
+\gl{Cheaper directory:}{\textbf{partial} (entries only for blocks in some L1), \textbf{coarse} (1 bit per group of tiles), \textbf{sparse} ($K$ pointers/entry).}
+\gl{Partial directory:}{replacing an entry invalidates all L1 copies $\to$ new ``coherence'' miss, no real communication.}
+\gl{Extra cores}{help only with $\ge$ 2 tasks/threads. Desktop: latency. Server: throughput/bandwidth.}
+\gl{TurboBoost:}{$2N$ cores at 3.0 GHz when most active; few active $\to$ 3.8 GHz.}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols*}{3}
+\begin{problemtype}{Power / frequency scaling with more cores}{slides}
+\look ``same total power'', ``$k$ cores'', $P\propto V^3$, $f\propto V$, old frequency/power given; asks new $V$, $f$, per-core power, total speedup.\par
+\solve
+\begin{enumerate}
+\item Per-core $P' = P_{tot}/k$ (100 W $\to$ 50 W for $k=2$).
+\item $V'/V = (P'/P)^{1/3} = k^{-1/3}$.
+\item $f'/f = V'/V$ (same ratio).
+\item $f' = f \cdot k^{-1/3}$.
+\item Throughput speedup $= k \cdot f'/f = k^{2/3}$ (all cores busy, perfect scaling).
+\item Single thread: speedup $= f'/f < 1$.
+\end{enumerate}
+\mind Slide rounds $V' = 0.8V$, $f' = 3.0$ GHz; exact $0.794$ and $3.02$. Give the slide value, show the exact one. Use cube root, not square root. Frequency follows $V$, so $P \propto f^3$.\par
+\trap $f' = f/k$ (wrong: cube root). Forgetting that power per core halves, not the total. Saying 2x cores = 2x performance. Using the new $V$ as the new power.\par
+\eg 3.8 GHz, 100 W, dual-core. $P' = 50$ W. $V'^3/V^3 = 50/100 \Rightarrow V' = 0.794V$. $f' = 3.8 \times 0.794 =$ \textbf{3.02 GHz (slide: 3.0)}. Throughput $2 \times 3.02/3.8 =$ \textbf{1.59x} (slide-rounded 3.0: 1.58x). One thread: \textbf{0.79x}. $k=4$: $4^{-1/3} = 0.63$; $f' =$ \textbf{2.39 GHz}; throughput $4 \times 0.63 =$ \textbf{2.52x}. $k=8$: $0.5$; \textbf{1.9 GHz}; \textbf{4x}.
+\end{problemtype}
+
+\begin{problemtype}{Many-core benefit: multi-core vs wide single core}{slides}
+\look bar charts of Task A, Task B on 3-wide, 4-wide, 2 x 3-wide, 2 x 2-wide OoO CPUs; ``which design wins''.\par
+\solve
+\begin{enumerate}
+\item Count independent tasks/threads.
+\item $\ge 2$ tasks: dual-core runs A and B in parallel $\to$ largest benefit (2 x 3-wide best; 2 x 2-wide still beats one 3-wide).
+\item 1 task: second core idle. 2 x 3-wide = no benefit over 1 CPU; 2 x 2-wide = \textbf{performance degradation} (narrow cores).
+\item Wider single core (4-wide) gives a small benefit in both cases.
+\end{enumerate}
+\mind Benefit needs parallel work. Chart is qualitative (no numbers).\par
+\trap Assuming a dual-core speeds one program. Forgetting the idle core.\par
+\eg No numbers on slides. One task: 3-wide 2 cores = same time as 1 core; 2 x 2-wide = slower than 3-wide; 4-wide = faster.
+\end{problemtype}
+
+\begin{problemtype}{Directory entry size: full vs coarse vs sparse}{slides}
+\look $N$ tiles/cores, group size $g$, pointer count $K$, ``bits per entry'', ``which is cheaper'', ``what happens when pointers run out''.\par
+\solve
+\begin{enumerate}
+\item Full bit vector $= N$ bits (+ state bits).
+\item Coarse: $N/g$ bits (derived); on write/invalidate send to group, then broadcast inside group (neighbors).
+\item Sparse: $K \cdot \lceil\log_2 N\rceil$ bits (derived); cheaper when $K\lceil\log_2 N\rceil < N$.
+\item Out of pointers: (opt 1) invalidate some sharers (fine for few sharers, bad for widely shared data); (opt 2) switch entry to coarse (supports wide sharing, uses group broadcast).
+\item Partial directory: limited entries per tile; evict entry $\to$ invalidate all L1 copies (write-back if dirty).
+\end{enumerate}
+\mind Most data has few sharers $\to$ sparse is good. Entry stored in home tile.\par
+\trap $\log_2 N$ bits per pointer, not $N$. Counting partial-directory replacement misses as true sharing. Sparse is not cheaper when $K$ is large.\par
+\eg (derived, not on slides) $N = 64$. Full 64 bits. Coarse $g=4$: \textbf{16 bits}. Sparse $K=4$: $4 \times 6 =$ \textbf{24 bits}. $K=11$: 66 bits $>$ 64 (full wins).
+\end{problemtype}
+
+\begin{problemtype}{Thread / core count and OS view}{slides}
+\look sockets, cores per chip, SMT ways, ``how many threads/cores/CPUs''.\par
+\solve
+\begin{enumerate}
+\item Cores $=$ sockets $\times$ cores per chip.
+\item Threads $=$ cores $\times$ SMT ways.
+\item OS sees threads as virtual CPUs (CPU$_0$..).
+\end{enumerate}
+\mind Scheduling trap: two tasks placed on 2 virtual CPUs of the same core share one core while another core is idle. OS must know which virtual CPUs share a core.\par
+\trap Calling threads ``cores''.\par
+\eg Dual-socket, 16-core chip, 2-way SMT: \textbf{32 cores, 64 threads}.
+\end{problemtype}
+
+\sect{Many-core coherence}
+Same problem as DSM: write = find sharers; read = find the most recent copy. Point-to-point network, no broadcasts. Solution: directory, home tile per block (from address). Problem: cannot have an entry per possible block, cannot read directory from off-chip memory. Optimizations (DSM and many-core): 1 partial, 2 coarse, 3 sparse. Partial directory: entry only for a block in some L1; if out of entries pick a victim (cache-like), invalidate all L1 copies (write-back if needed), reuse when no L1 holds it.
+
+\sect{TurboBoost}
+Choose between $N$ cores at 3.8 GHz or $2N$ at 3.0 GHz: no choice needed. Have $2N$ cores; many active $\to$ 3.0 GHz; few active $\to$ 3.8 GHz.
+
+\sect{Network on chip}
+Many coherent caches $\to$ bus is a bottleneck $\to$ point-to-point network, often a \textbf{mesh} (easy: tile the same design). Intel Xeon Skylake (about 2021): 6x6 mesh of tiles; each core tile has CHA (Caching and Home Agent) + SF (Snoop Filter) + LLC slice; also memory controllers (DDR4), PCIe, UPI (UltraPath Interconnect). \textit{Derived, not on slides:} mesh $R \times C$, X-Y routing: hops $=|\Delta x| + |\Delta y|$; max $= (R-1)+(C-1)$ (4x4: 6).
+
+\sect{Latency vs bandwidth}
+Desktop: one application fast (minimize latency). Server: throughput oriented (maximize bandwidth); one request may take longer if all finish in time (e.g. Amazon, thousands of requests/s).
+
+\begin{problemtype}{Locate a block in a distributed (tiled) LLC}{slides}
+\look tiles count, block size, address, ``static'' or ``dynamic'' mapping.\par
+\solve
+\begin{enumerate}
+\item $o = \log_2 B$.
+\item Static: tile bits = lowest index bits, right above offset: tile $= (a \gg o) \bmod T$ ($T$ tiles, power of 2); rest of index = set inside the tile.
+\item Dynamic: block can be in any tile: check local tile (and maybe neighbors), else ask the home tile (home from address), maybe copy to local tile.
+\item Home tile also holds the directory entry.
+\end{enumerate}
+\mind Dynamic is good because most data is found in the local tile (fast). Static is simple: one possible tile.\par
+\trap Using upper bits for the tile in the static case (lower = tile, upper = index within tile).\par
+\eg (derived, not on slides) 16 tiles, $B = 64$ B. $a$ = \code{0x1A40}. $a \gg 6 =$ \code{0x69}; mod 16 = \textbf{9} $\to$ tile 9. (Tile bits = 9-6.)
+\end{problemtype}
+
+\sect{Evolution to many-core}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Step & Notes \\
+\midrule
+Multi-socket & add sockets; minimal change for single-core chips; own pins + cooling per chip; full power budget per socket \\
+Early dual-core & 2 copies of single-core design on one die (Intel Smithfield, AMD Athlon FX) \\
+Shared caches & IBM Power 5: L2 shared by both CPUs (no coherence copies); L3 shared, only tags on-chip, data off-chip \\
+Many cores & off-chip bandwidth is the problem $\to$ large on-chip shared LLC \\
+\bottomrule
+\end{tabularx}\par
+LLC shared: prevents replication (cores share data) and underutilization (some code needs more cache). Large LLC = bottleneck: must serve L1/L2 misses of tens of cores; requests/cycle limited.
+
+
+\end{multicols*}
+\end{document}

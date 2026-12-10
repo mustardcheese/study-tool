@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 300" width="680" role="img">
+<text class="tb" x="170" y="16">Side view: a stack of 3 platters</text>
+<text class="tb" x="510" y="16">Top view: one surface</text>
+<line class="l" x1="150" y1="40" x2="150" y2="250"/>
+<rect class="b" x="292" y="50" width="14" height="200" rx="4"/>
+<rect class="b" x="40" y="80" width="220" height="12" rx="2"/>
+<line class="la" x1="292" y1="71" x2="222" y2="71"/>
+<polygon class="hda" points="214,78 222,68 206,68"/>
+<line class="la" x1="292" y1="101" x2="222" y2="101"/>
+<polygon class="hda" points="214,94 222,104 206,104"/>
+<rect class="b" x="40" y="140" width="220" height="12" rx="2"/>
+<line class="la" x1="292" y1="131" x2="222" y2="131"/>
+<polygon class="hda" points="214,138 222,128 206,128"/>
+<line class="la" x1="292" y1="161" x2="222" y2="161"/>
+<polygon class="hda" points="214,154 222,164 206,164"/>
+<rect class="b" x="40" y="200" width="220" height="12" rx="2"/>
+<line class="la" x1="292" y1="191" x2="222" y2="191"/>
+<polygon class="hda" points="214,198 222,188 206,188"/>
+<line class="la" x1="292" y1="221" x2="222" y2="221"/>
+<polygon class="hda" points="214,214 222,224 206,224"/>
+<line class="lg d" x1="86" y1="62" x2="86" y2="230"/>
+<line class="lg d" x1="214" y1="62" x2="214" y2="230"/>
+<text class="tg ts" x="150" y="266">cylinder: the same track on all 6 surfaces</text>
+<text class="tm ts" x="150" y="284">surfaces = heads = 2 × platters = 6</text>
+<text class="tl ta ts" x="318" y="74">heads:</text>
+<text class="tl ta ts" x="318" y="90">one for each</text>
+<text class="tl ta ts" x="318" y="106">surface, all</text>
+<text class="tl ta ts" x="318" y="122">move together</text>
+<text class="tl tm ts" x="34" y="68">platter</text>
+<circle class="n" cx="510" cy="150" r="100"/>
+<circle class="n" cx="510" cy="150" r="82"/>
+<circle class="n" cx="510" cy="150" r="64"/>
+<circle class="n" cx="510" cy="150" r="46"/>
+<circle class="n" cx="510" cy="150" r="28"/>
+<line class="lm" x1="538" y1="150" x2="610" y2="150"/>
+<line class="lm" x1="534.249" y1="164" x2="596.603" y2="200"/>
+<line class="lm" x1="524" y1="174.249" x2="560" y2="236.603"/>
+<line class="lm" x1="510" y1="178" x2="510" y2="250"/>
+<line class="lm" x1="496" y1="174.249" x2="460" y2="236.603"/>
+<line class="lm" x1="485.751" y1="164" x2="423.397" y2="200"/>
+<line class="lm" x1="482" y1="150" x2="410" y2="150"/>
+<line class="lm" x1="485.751" y1="136" x2="423.397" y2="100"/>
+<line class="lm" x1="496" y1="125.751" x2="460" y2="63.3975"/>
+<line class="lm" x1="510" y1="122" x2="510" y2="50"/>
+<line class="lm" x1="524" y1="125.751" x2="560" y2="63.3975"/>
+<line class="lm" x1="534.249" y1="136" x2="596.603" y2="100"/>
+<circle class="lg" cx="510" cy="150" r="73"/>
+<path class="h" d="M551.0 79.0 A82 82 0 0 1 581.0 109.0 L565.4 118.0 A64 64 0 0 0 542.0 94.6 Z"/>
+<circle class="b" cx="510" cy="150" r="6"/>
+<text class="tg ts" x="510" y="266">track: one circle (green)</text>
+<text class="ta ts" x="510" y="284">sector: one piece of a track (blue)</text>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 366" width="680" role="img">
+<text class="tb" x="340" y="16">MSI: the state of one block in one cache</text>
+<circle class="b" cx="90" cy="270" r="34"/>
+<text class="tb" x="90" y="264">I</text>
+<text class="tm ts" x="90" y="281">invalid</text>
+<circle class="b" cx="340" cy="70" r="34"/>
+<text class="tb" x="340" y="64">S</text>
+<text class="tm ts" x="340" y="81">shared</text>
+<circle class="b" cx="590" cy="270" r="34"/>
+<text class="tb" x="590" y="264">M</text>
+<text class="tm ts" x="590" y="281">modified</text>
+<line class="la" x1="112.177" y1="243.294" x2="307.516" y2="87.0229"/>
+<polygon class="hda" points="307.5,87.0 297.9,89.9 302.6,95.7"/>
+<line class="lx d" x1="317.823" y1="96.7057" x2="122.484" y2="252.977"/>
+<polygon class="hdx" points="122.5,253.0 132.1,250.1 127.4,244.3"/>
+<line class="la" x1="370.922" y1="85.7735" x2="566.262" y2="242.045"/>
+<polygon class="hda" points="566.3,242.0 561.3,233.3 556.7,239.1"/>
+<line class="lx d" x1="559.078" y1="254.226" x2="363.738" y2="97.9551"/>
+<polygon class="hdx" points="363.7,98.0 368.7,106.7 373.3,100.9"/>
+<line class="la" x1="124" y1="263" x2="554" y2="263"/>
+<polygon class="hda" points="554.0,263.0 544.7,259.3 544.7,266.7"/>
+<line class="lx d" x1="556" y1="277" x2="126" y2="277"/>
+<polygon class="hdx" points="126.0,277.0 135.3,280.7 135.3,273.3"/>
+<text class="tr ta ts" x="196" y="141.5">CPU read:</text>
+<text class="tr ta ts" x="196" y="158.5">read request</text>
+<text class="tl tx ts" x="222" y="187.5">sees read-exclusive</text>
+<text class="tl tx ts" x="222" y="204.5">or upgrade request</text>
+<text class="tl ta ts" x="484" y="141.5">CPU write:</text>
+<text class="tl ta ts" x="484" y="158.5">upgrade request</text>
+<text class="tr tx ts" x="386" y="143.5">sees read request:</text>
+<text class="tr tx ts" x="386" y="160.5">write back</text>
+<text class="ta ts" x="340" y="248">CPU write: read-exclusive request</text>
+<text class="tx ts" x="340" y="294">sees read-exclusive request: write back</text>
+<line class="la" x1="90" y1="326" x2="130" y2="326"/>
+<text class="tl ts" x="138" y="326">event from the processor of this cache, and the bus request that the cache sends</text>
+<line class="lx d" x1="90" y1="348" x2="130" y2="348"/>
+<text class="tl ts" x="138" y="348">request that this cache sees on the bus from another cache, and its action</text>
+</svg>

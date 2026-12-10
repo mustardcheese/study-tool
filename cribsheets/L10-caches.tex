@@ -1,0 +1,308 @@
+\input{cribsheet}
+\begin{document}
+\sheettitle{10}{Caches (1/2): concepts and reference}{Weight: very high \textbar{} Seen: MT P6, F1 P2, F2 P1, F2 P2}
+\begin{glancebox}
+\begin{multicols}{3}
+\begin{itemize}[nosep,leftmargin=*]
+\item \textbf{Symbols:} $C$ = cache size (B), $B$ = block/line size (B), $A$ = assoc. (lines per set), $S$ = sets.
+\item \textbf{Geometry:} lines $= C/B$; $S = \text{lines}/A$. DM: $A=1$. FA: $S=1$, $A$ = lines.
+\item \textbf{``N-way'':} N lines in each set, \textbf{NOT N sets}.
+\item \textbf{Fields:} offset $= \log_2 B$ (lowest bits); index $= \log_2 S$ (next up); tag = rest.
+\item \textbf{Field values:} index $= (\text{addr} \gg o) \bmod S$; tag $= \text{addr} \gg (o+i)$.
+\item \textbf{Block base:} addr with offset bits $= 0$.
+\item \textbf{Comparisons:} tag comparisons per access $= A$.
+\item \textbf{Metadata/line:} V(1) + D(1, write-back only) + LRU($\log_2 A$) + tag. Total $\times$ lines.
+\item \textbf{Write-back:} store sets dirty; write to memory only when a \textbf{dirty} line is replaced.
+\item \textbf{Write-allocate:} store miss brings the block in (dirty). Load miss: in clean.
+\item \textbf{LRU:} every access (hit or miss) makes the line MRU. Victim = LRU line of the set.
+\item \textbf{PIPT:} TLB then cache, no overlap.
+\item \textbf{VIPT:} index from VA, tag from PA, overlap.
+\item \textbf{VIVT:} no TLB on hit.
+\item \textbf{No aliasing (VIPT):} index + offset bits $\le$ page-offset bits $\Leftrightarrow C/A \le$ page size.
+\item \textbf{AMAT:} $t_{hit} + m \times t_{penalty}$; $m = 1 - \text{hit rate}$.
+\item \textbf{Two levels:} $t_{pen,L1} = t_{hit,L2} + m_{L2,local}\, t_{pen,L2}$.
+\item \textbf{Local L2 rate:} $m_{L2,local}$ = L2 misses / L1 misses.
+\item \textbf{Global L2 rate:} L2 misses / all refs $= m_{L1}\, m_{L2,local}$.
+\item \textbf{Units:} 1 KB = 1024 B. 1 hex digit = 4 bits. Bit 0 = LSB.
+\end{itemize}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols*}{3}
+\sect{Placement and identification}
+
+\begin{tabularx}{\linewidth}{@{}l X l@{}}
+\toprule
+Policy & Block can go & Index bits \\
+\midrule
+Direct-mapped & 1 line (1 line/set) & $\log_2(\text{lines})$ \\
+$N$-way SA & 1 of $N$ lines in one set & $\log_2(\text{lines}/N)$ \\
+Fully assoc. & any line (1 set) & 0 \\
+\bottomrule
+\end{tabularx}
+\par
+DM = 1-way SA. FA = $N$-way with $N$ = lines.\par
+Each line: \textbf{valid} bit (1 = holds data) + \textbf{tag} (which block). Lookup: index $\to$ set; compare tag with each valid line; match = hit, offset picks byte; no match = miss, fetch block from memory.\par
+
+\begin{tabularx}{\linewidth}{@{}X c c c c c@{}}
+\toprule
+Slide example (64-bit) & Lines & Sets & Off. & Index & Tag \\
+\midrule
+DM, 32 B, 256 B & 8 & 8 & 4-0 & 7-5 & 63-8 \\
+FA, 16 B, 1 KB & 64 & 1 & 3-0 & none & 63-4 \\
+8-way, 64 B, 2 KB & 32 & 4 & 5-0 & \textbf{7-6} & \textbf{63-8} \\
+\bottomrule
+\end{tabularx}
+\par
+The 8-way slide prints index 5..6, tag 7..63: misprint (offset is 6 bits).
+
+\sect{Write policies}
+
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Question & Option & Effect \\
+\midrule
+Allocate on write miss? & Write-allocate & block brought into cache \\
+ & No-write-allocate & cache unchanged \\
+Update memory when? & Write-through & on each write \\
+ & Write-back & when line replaced \\
+\bottomrule
+\end{tabularx}
+\par
+Write-back needs a \textbf{dirty} bit: line starts clean; first write $\to$ dirty (cache has the only up-to-date copy); replace dirty $\to$ write back to memory. Exams: write-back + write-allocate.
+
+\sect{Replacement}
+Random; FIFO (longest in cache); LRU (least recently used); LRU approximations; NMRU (one MRU pointer per set $\to$ evict a random non-MRU line); LFU.\par
+\textbf{LRU counters:} each line has a counter $0..A-1$ (0 = LRU). On access: read old value $X$; set the line to $A-1$; decrement each other counter $> X$. Replace the line with counter 0. \textbf{\color{trapc}Trap:} decrement only counters $> X$; update on hits too. Ex: A2 B0 C3 D1, access D $\to$ \textbf{A1 B0 C2 D3}.\par
+\begin{minipage}[t]{\linewidth}
+LRU counter trace, 4-way:\par
+\small
+
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+Access & A & B & C & D \\
+\midrule
+start & 0 & 1 & 2 & 3 \\
+A & 3 & 0 & 1 & 2 \\
+D & 2 & 0 & 1 & 3 \\
+C & 1 & 0 & 3 & 2 \\
+A & 3 & 0 & 2 & 1 \\
+E (miss, evict B) & 2 & E3 & 1 & 0 \\
+C & 1 & E2 & 3 & 0 \\
+B (miss, evict D) & 0 & E1 & 2 & B3 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par
+\textbf{Breaking LRU:} 4-way, start A0 B1 C2 D3, sequence E A B C D E $\to$ every access misses ($A+1$ blocks cycled $\to$ 100\% misses).
+
+\sect{Cache and TLB: PIPT / VIVT / VIPT}
+\small
+
+\begin{tabularx}{\linewidth}{@{}l X X X@{}}
+\toprule
+ & PIPT & VIVT & VIPT \\
+\midrule
+Index from & PA & VA & VA \\
+Tag from & PA & VA & PA \\
+TLB on hit path & yes, before cache (serial) & no (only on miss, to L2) & in parallel \\
+Overlap TLB + cache & \textbf{no} & n/a (no TLB on hit) & \textbf{yes} \\
+Pro & no aliasing & latency: no TLB check & latency (TLB parallel); no flush on process swap \\
+Con & serial: TLB + cache ($>$1 cycle) & flush on process change; permissions?; aliasing & aliasing limits index bits \\
+\bottomrule
+\end{tabularx}
+\normalsize\par
+\textbf{Aliasing:} several virtual pages map to the same physical page $\to$ one block in two lines. Fix: index + offset only from page-offset bits (not VPN/PPN); big pages help; more ways help. Condition: $C/A \le$ page size.\par
+TLB also caches permissions; TLB hit = no page-table walk.
+
+\sect{Performance formulas}
+\begin{itemize}
+\item Miss rate = misses / accesses; hit rate $= 1 -$ miss rate.
+\item $\text{AMAT} = t_{hit} + m \cdot t_{penalty}$. Reduce $t_{hit}$, $t_{penalty}$, or $m$.
+\item $\text{Cycles}_{MemStall} = \text{Misses} \times (\text{MissLat}_{Total} - \text{MissLat}_{Overlapped})$.
+\item $\text{CPU time} = \text{CycleTime} \times (\text{Cycles}_{Exec} + \text{Cycles}_{MemStall})$.
+\item Multi-level: $\text{AMAT} = t_{hit,L1} + m_{L1} t_{pen,L1}$; $t_{pen,L1} = t_{hit,L2} + m_{L2} t_{pen,L2}$; $t_{pen,L2} = t_{hit,L3} + m_{L3} t_{pen,L3}$.
+\item Global L2 miss rate = L2 misses / all memory refs. Local = L2 misses / L1 misses (only L1 misses reach L2). MPKI = misses per 1000 instructions.
+\end{itemize}
+
+\columnbreak
+\sect{Methods to improve}
+\small
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Goal & Methods \\
+\midrule
+Lower hit time & small \& simple caches; index with VA (VIVT/VIPT); pipelined cache (bandwidth, not latency; 2-3 cycle L1 at N GHz); trace cache (I-cache); way prediction (predict 1 of $N$ ways $\to$ DM speed; mispredict $\to$ access again as SA) \\
+Lower miss penalty & multilevel caches; early restart (use needed word when it arrives, keep filling); critical word first (send requested word first, wrap around); load-miss priority over stores (needs write buffer); merging write buffer (combine writes to one block) \\
+Lower stall & overlap miss latency \\
+\bottomrule
+\end{tabularx}
+\normalsize\par
+
+\sect{Typical numbers}
+\begin{itemize}
+\item Memory latency 60-100 ns; 2 GHz $\to$ 0.5 ns/cycle $\to$ 100 ns = 200 cycles.
+\item Line size: power of 2, typically 16-128 B.
+\item Small L1: 2-3 cycle latency at N GHz.
+\end{itemize}
+
+\sect{Multi-level, locality, access time}
+\begin{itemize}
+\item \textbf{Inclusion:} block in L1 $\to$ must be in L2. \textbf{Exclusion:} block in L1 $\to$ never in L2 (saves L2 space).
+\item \textbf{Temporal} locality: item used now $\to$ used again soon. \textbf{Spatial:} nearby items used soon. Cache keeps recent data + brings the whole block.
+\item Four decisions: placement, identification, replacement, write policy.
+\item Hierarchy (fast/small $\to$ slow/large): bypass network, register file, L1 I-/D-cache (+ ITLB/DTLB), L2, L3, main memory (row buffer), disk (SRAM cache).
+\item Access time (approx. ns, from bars): 4 KB: DM 3, 2-way 5.3, 4-way/FA 5.7. 256 KB: DM 9, 2/4-way 11.5, FA 14. Larger and more associative $\to$ slower hit.
+\end{itemize}
+
+\sect{Quick conversions}
+\small
+
+\begin{tabularx}{\linewidth}{@{}l *{11}{>{\centering\arraybackslash}X}@{}}
+\toprule
+$2^n$ & 4 & 5 & 6 & 7 & 8 & 10 & 12 & 13 & 14 & 15 & 16 \\
+value & 16 & 32 & 64 & 128 & 256 & 1K & 4K & 8K & 16K & 32K & 64K \\
+\bottomrule
+\end{tabularx}
+\normalsize\par
+Shift right by 4 = drop one hex digit. Non-multiple-of-4 shift: write the bits in binary first.
+\end{multicols*}
+\newpage
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\sheettitle{10}{Caches (2/2): problem types}{Weight: very high \textbar{} Seen: MT P6, F1 P2, F2 P1, F2 P2}
+\begin{glancebox}
+\begin{multicols}{3}
+\begin{itemize}[nosep,leftmargin=*]
+\item \textbf{Geometry:} lines $= C/B$ $\to$ $S$ = lines$/A$.
+\item \textbf{Fields:} $o = \log_2 B$, $i = \log_2 S$, tag = rest (PA width if phys. tagged).
+\item \textbf{Field values:} index $= (a \gg o) \bmod S$; tag $= a \gg (o+i)$.
+\item \textbf{Comparisons:} $A$ per access.
+\item \textbf{Overlap?} Index from VA $\to$ yes (VIPT); from PA $\to$ no (PIPT).
+\item \textbf{Alias-free:} iff $C/A \le$ page.
+\item \textbf{VIPT order:} index (VA) $\to$ tag (PA) $\to$ offset.
+\item \textbf{VIVT argument:} hit needs no TLB.
+\item \textbf{Trace state:} per set: tags LRU$\to$MRU + dirty.
+\item \textbf{Trace hit:} move to MRU.
+\item \textbf{Trace miss:} allocate (LD clean, ST dirty); full set $\to$ evict LRU; dirty victim = 1 WB.
+\item \textbf{Trace TLB:} VPN hit/miss, LRU.
+\item \textbf{Sweep misses:} $F$ = start rounded down; $N$ = blocks touched (+1 if unaligned) = misses.
+\item \textbf{Sweep full set:} first full set = set of $F$.
+\item \textbf{Sweep WB:} $N - SA$; last WB addr $= F + (N - SA - 1) B$.
+\item \textbf{Metadata:} V 1 + D 1 + LRU $\log_2 A$ + tag; $\times$ lines.
+\item \textbf{AMAT:} $t_{hit} + m\, t_{pen}$.
+\item \textbf{Two levels:} $t_{pen,L1} = t_{hit,L2} + m_{L2,local}\, t_{mem}$; $m_{global} = m_{L1} m_{local}$.
+\item \textbf{LRU counter:} accessed $\to$ $A-1$; others $> X$ $\to$ $-1$; victim = 0.
+\end{itemize}
+\end{multicols}
+\end{glancebox}
+\begin{multicols*}{3}
+\begin{problemtype}{Cache address breakdown (tag, index, offset)}{MT P6b, F1 P2b-d}
+\look $C$, $B$, $A$ (DM = 1, FA = 1 set), VA and PA widths, ``which bits belong to each part''.\par
+\solve
+\begin{enumerate}
+\item Lines $= C/B$; $S = \text{lines}/A$.
+\item $o = \log_2 B$, $i = \log_2 S$, tag = width $- o - i$.
+\item Ranges: tag top..$o+i$; index $o+i-1$..$o$; offset $o-1$..0.
+\item Index $= (a \gg o) \bmod S$, tag $= a \gg (o+i)$; fields not on 4-bit borders: write binary.
+\item Physically tagged: \textbf{PA} width.
+\item Comparisons $= A$.
+\end{enumerate}
+\mind Each bit is in exactly one field. Write ranges in the order of the blank.\par
+\trap $A$ sets instead of $A$ lines/set. Tag = physical page number (wrong: tag starts at bit $o+i$). VA width for a PA tag.\par
+\eg MT P6b (key): 4 KB / 256 B = 16 lines, DM $\to$ 16 sets. \textbf{Tag 31-12, index 11-8, offset 7-0.} F1 P2 (no key): 32 KB, 32-way, 64 B: 512 lines / 32 = 16 sets; offset 5-0, index 9-6, tag 31-10 (22 bits). b) \textbf{32} comparisons. c) VA \code{0x1234} $\gg 6$ = \code{0x48}, mod 16 = \textbf{8}. d) PA \code{0xFFFF1234} $\gg 10$ = \textbf{\code{0x3FFFC4}}. Block base: $B = 128$, \code{0x7fffa3f4} $\to$ \textbf{\code{0x7fffa380}}.
+\end{problemtype}
+
+\begin{problemtype}{PIPT / VIPT / VIVT: overlap, order}{MT P6a, F1 P2a,e, F2 P1a}
+\look ``physically/virtually indexed/tagged'', page size, ``Can TLB and cache access be overlapped? Why?'', ``different parts of the address are used at different times''.\par
+\solve
+\begin{enumerate}
+\item Index from PA (PIPT) $\to$ \textbf{No}: TLB must give the PA first.
+\item Index from VA (VIPT) $\to$ \textbf{Yes}: read the set while the TLB translates; compare physical tag.
+\item Alias-free iff $C/A \le$ page; min. ways $= C/\text{page}$.
+\item VIPT order: index (VA) $\to$ tag (PA) $\to$ offset.
+\item VIVT: hit needs no TLB $\to$ lowest hit latency.
+\end{enumerate}
+\mind ``Why?'' = the index source. MT key adds: ``it could be virtually indexed if we wanted'' ($4\text{ KB}/1$ = page).\par
+\trap Saying PIPT can overlap. Using VA bits for the VIPT tag. F2 P1 gives no page size: do not invent one.\par
+\eg F2 P1a (key), 32 KB 8-way, 32 B blocks, 56-bit PA: First, the \textbf{index} (bits \textbf{5} through \textbf{11}) from the \textbf{virtual} address, to find which set to look at. Second, the \textbf{tag} (bits \textbf{12} through \textbf{55}) from the \textbf{physical} address, to check if any block in the set has a matching tag. Finally, the \textbf{offset} (bits \textbf{0} through \textbf{4}) from the \textbf{physical} address (same bits in VA), to get the right byte. MT P6a: \textbf{No}, physically indexed. F1 P2a: \textbf{Yes}, VIPT, bits 9-0 inside 12-bit page offset. F1 P2e: hit skips the TLB $\to$ faster hit.
+\end{problemtype}
+
+\begin{problemtype}{Sequential array sweep: misses, first full set, write-backs, last tag}{F2 P2a-d}
+\look start PA, length, element size, ``from first to last'', ``no other memory'', WB + WA, empty start.\par
+\solve
+\begin{enumerate}
+\item Geometry (as above). Total lines $L = S \cdot A$.
+\item First block $F$ = start rounded down to $B$; last block = (start + len $-$ 1) rounded down. $N = (\text{last} - F)/B + 1$.
+\item Misses $= N$.
+\item First full set = set of block 1 $= (F \gg o) \bmod S$ (it gets its $A$-th block first, at block $(A-1)S + 1$).
+\item All lines dirty $\to$ write-backs $= N - L$ (if $N > L$).
+\item Last write-back = block $N - L$ (1-based): address $= F + (N - L - 1)B$; tag $=$ address $\gg (o+i)$.
+\end{enumerate}
+\mind Sweep evicts oldest first (LRU = FIFO here); F2 P2 names no policy. ``Set 10'' = \code{0xA}. Page size (1 MB): no effect.\par
+\trap Unaligned start adds one block ($\text{len}/B + 1$).\par
+\eg F2 P2 (key, script-checked): 4 KB, 16-way, 16 B $\to$ 256 lines, 16 sets, $o=4$, $i=4$. Start \code{0x40fbfca8}, len \code{0x4000}. $F$ = \code{0x40fbfca0}. a) \code{0x4000}/16 + 1 = \textbf{1025} misses. b) $F$ index \code{0xA} $\to$ \textbf{Set 10} (full at block 241). c) $1025 - 256$ = \textbf{769} write-backs. d) \code{0x40fbfca0} + 768$\cdot$\code{0x10} = \code{0x40fc2ca0} $\to$ tag \textbf{\code{0x40fc2c}}.
+\end{problemtype}
+
+\begin{problemtype}{Metadata bits for each cache line}{F2 P1b}
+\look ``extra bits (metadata)'', write/replacement policy, $A$, PA width.\par
+\solve
+\begin{enumerate}
+\item Valid 1.
+\item Dirty 1 if write-back (0 if write-through).
+\item LRU $\log_2 A$ (0 if DM).
+\item Tag bits (as in breakdown; PA width if physically tagged).
+\item Per line = sum. Total = per line $\times$ lines.
+\end{enumerate}
+\mind Give per line AND total (key gives both).\par
+\trap VA width for the tag of a VIPT cache. Adding LRU bits to a DM cache.\par
+\eg F2 P1b (key): 32 KB, 8-way, 32 B, 56-bit PA $\to$ 1024 lines, 128 sets, tag 55-12 = 44. V 1 + D 1 + LRU 3 + tag 44 = \textbf{49 bits/line}; $49 \times 1024$ = \textbf{50,176 bits}.
+\end{problemtype}
+
+\begin{problemtype}{Cache + TLB access trace (hit/miss table)}{MT P6c (15 pts)}
+\look LD/ST hex list, ``both start out empty'', columns tag/index/offset/hit + VPN/page offset/hit.\par
+\solve
+\begin{enumerate}
+\item Break down each address (VPN = bits above page offset), in hex.
+\item State table: per set, tags LRU$\to$MRU + dirty.
+\item Hit: tag in set; make MRU.
+\item Miss: allocate (LD or ST); full set $\to$ evict LRU; dirty victim $\to$ write-back.
+\item ST $\to$ dirty.
+\item TLB: VPN hit/miss, insert on miss (LRU).
+\item No page table $\to$ PA = VA.
+\end{enumerate}
+\mind DM: a new tag in a set always evicts.\par
+\trap No LRU update on a hit. Write-back for a clean victim. Store miss not allocated.\par
+\eg MT P6c, 16 sets, $o=8$; tag = upper 5 hex, index = 1 hex, offset = 2 hex. TLB: VPN = same 5 hex as tag, page offset = low 3 hex (e.g. \code{BFD}). Tag/idx/off, cache hit, TLB hit:\par
+\begin{center}\small\renewcommand{\arraystretch}{1.25}\begin{tabular}{@{}l l l@{}}
+\toprule
+Addr & tag/idx/off & cache,TLB hit \\
+\midrule
+ABFD & 0000A/B/FD & N,N \\
+ABFC & 0000A/B/FC & Y,Y \\
+AB7C & 0000A/B/7C & Y,Y \\
+BBEC & 0000B/B/EC & N (tag),N \\
+BCEC & 0000B/C/EC & N (set C empty),Y \\
+ACEC & 0000A/C/EC & N (tag),Y \\
+BCEC & 0000B/C/EC & \textbf{key Y, rules N} \\
+ACEC & & N \\
+BCEC & & N \\
+\bottomrule
+\end{tabular}\end{center}
+TLB hits: \textbf{N Y Y N Y Y Y Y Y}. WB (not asked): 2 (rows 4, 8). Row 7: key ``tag B in set C still there'' is wrong; row 6 evicted it (DM). Write N + one sentence.
+\end{problemtype}
+
+\begin{problemtype}{AMAT, one and two cache levels}{slides}
+\look hit time, hit/miss rate, memory latency, ``best way to reduce latency''.\par
+\solve
+\begin{enumerate}
+\item Hit rate $\to$ miss rate $m = 1 - h$.
+\item One level: $\text{AMAT} = t_{hit} + m \cdot t_{mem}$.
+\item Two levels: $t_{pen,L1} = t_{hit,L2} + m_{L2,local} \cdot t_{mem}$; $\text{AMAT} = t_{hit,L1} + m_{L1} \cdot t_{pen,L1}$.
+\item Lowest AMAT wins.
+\end{enumerate}
+\mind $m_{global} = m_{L1} \cdot m_{local}$.\par
+\trap Hit rate used as $m$. Global L2 rate in the chain (use \textbf{local}).\par
+\eg (computed; slides give no answers) $t_{mem} = 100$. 16 KB 3 cyc 85\%: $3 + 0.15 \cdot 100$ = \textbf{18}. 8 KB 1 cyc 75\%: \textbf{26}. 32 KB 4 cyc 90\%: \textbf{14} (best single). L1 8 KB (1, 75\%) + L2 128 KB (6, 60\% hit, taken as local): $t_{pen} = 6 + 0.4 \cdot 100 = 46$; AMAT $= 1 + 0.25 \cdot 46$ = \textbf{12.5} (best).
+\end{problemtype}
+\end{multicols*}
+\end{document}

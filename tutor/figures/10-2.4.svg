@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 372" width="680" role="img">
+<text class="tb" x="340" y="16">A cache lookup (2-way set-associative, 4 sets)</text>
+<rect class="h" x="150" y="36" width="200" height="36" rx="4"/>
+<text class="tb" x="250" y="54">tag</text>
+<rect class="g" x="350" y="36" width="90" height="36" rx="4"/>
+<text class="tb" x="395" y="54">index</text>
+<rect class="y" x="440" y="36" width="90" height="36" rx="4"/>
+<text class="tb" x="485" y="54">offset</text>
+<text class="tr tm" x="140" y="54">address</text>
+<text class="tm ts" x="255" y="116">way 0</text>
+<rect class="b" x="150" y="130" width="24" height="30" rx="4"/>
+<text class="ts" x="162" y="145">V</text>
+<rect class="b" x="174" y="130" width="76" height="30" rx="4"/>
+<text class="ts" x="212" y="145">tag</text>
+<rect class="b" x="250" y="130" width="110" height="30" rx="4"/>
+<text class="ts" x="305" y="145">data (one block)</text>
+<rect class="b" x="150" y="160" width="24" height="30" rx="4"/>
+<text class="ts" x="162" y="175">V</text>
+<rect class="b" x="174" y="160" width="76" height="30" rx="4"/>
+<text class="ts" x="212" y="175">tag</text>
+<rect class="b" x="250" y="160" width="110" height="30" rx="4"/>
+<text class="ts" x="305" y="175">data (one block)</text>
+<rect class="g" x="150" y="190" width="24" height="30" rx="4"/>
+<text class="ts" x="162" y="205">V</text>
+<rect class="g" x="174" y="190" width="76" height="30" rx="4"/>
+<text class="ts" x="212" y="205">tag</text>
+<rect class="g" x="250" y="190" width="110" height="30" rx="4"/>
+<text class="ts" x="305" y="205">data (one block)</text>
+<rect class="b" x="150" y="220" width="24" height="30" rx="4"/>
+<text class="ts" x="162" y="235">V</text>
+<rect class="b" x="174" y="220" width="76" height="30" rx="4"/>
+<text class="ts" x="212" y="235">tag</text>
+<rect class="b" x="250" y="220" width="110" height="30" rx="4"/>
+<text class="ts" x="305" y="235">data (one block)</text>
+<text class="tm ts" x="505" y="116">way 1</text>
+<rect class="b" x="400" y="130" width="24" height="30" rx="4"/>
+<text class="ts" x="412" y="145">V</text>
+<rect class="b" x="424" y="130" width="76" height="30" rx="4"/>
+<text class="ts" x="462" y="145">tag</text>
+<rect class="b" x="500" y="130" width="110" height="30" rx="4"/>
+<text class="ts" x="555" y="145">data (one block)</text>
+<rect class="b" x="400" y="160" width="24" height="30" rx="4"/>
+<text class="ts" x="412" y="175">V</text>
+<rect class="b" x="424" y="160" width="76" height="30" rx="4"/>
+<text class="ts" x="462" y="175">tag</text>
+<rect class="b" x="500" y="160" width="110" height="30" rx="4"/>
+<text class="ts" x="555" y="175">data (one block)</text>
+<rect class="g" x="400" y="190" width="24" height="30" rx="4"/>
+<text class="ts" x="412" y="205">V</text>
+<rect class="g" x="424" y="190" width="76" height="30" rx="4"/>
+<text class="ts" x="462" y="205">tag</text>
+<rect class="g" x="500" y="190" width="110" height="30" rx="4"/>
+<text class="ts" x="555" y="205">data (one block)</text>
+<rect class="b" x="400" y="220" width="24" height="30" rx="4"/>
+<text class="ts" x="412" y="235">V</text>
+<rect class="b" x="424" y="220" width="76" height="30" rx="4"/>
+<text class="ts" x="462" y="235">tag</text>
+<rect class="b" x="500" y="220" width="110" height="30" rx="4"/>
+<text class="ts" x="555" y="235">data (one block)</text>
+<text class="tr ts tm" x="132" y="145">set 0</text>
+<text class="tr ts tm" x="132" y="175">set 1</text>
+<text class="tr ts tg tb" x="132" y="205">set 2</text>
+<text class="tr ts tm" x="132" y="235">set 3</text>
+<polyline class="lg" points="395,72 395,96 60,96 60,205 88,205"/>
+<polygon class="hdg" points="92.0,205.0 82.7,201.3 82.7,208.7"/>
+<text class="tl tg ts" x="64" y="84">1  index selects the set</text>
+<circle class="h" cx="186" cy="286" r="14"/>
+<text class="tb" x="186" y="286">=</text>
+<line class="la" x1="186" y1="220" x2="186" y2="272"/>
+<circle class="h" cx="436" cy="286" r="14"/>
+<text class="tb" x="436" y="286">=</text>
+<line class="la" x1="436" y1="220" x2="436" y2="272"/>
+<polyline class="la d" points="250,72 250,104 630,104 630,286 452,286"/>
+<line class="la d" x1="422" y1="286" x2="202" y2="286"/>
+<text class="tr ta ts" x="624" y="304">2  compare the tag with each valid line of the set</text>
+<text class="ts" x="346" y="334">3  a valid line with an equal tag is a hit; the offset then selects the byte in its data</text>
+<text class="tm ts" x="346" y="354">4  no equal tag in the set is a miss: get the block from memory</text>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 390" width="680" role="img">
+<text class="tb" x="340" y="16">MESI, bus side: this cache has the block and sees a request from another cache</text>
+<circle class="b" cx="110" cy="190" r="34"/>
+<text class="tb" x="110" y="184">I</text>
+<text class="tm ts" x="110" y="201">invalid</text>
+<circle class="b" cx="340" cy="80" r="34"/>
+<text class="tb" x="340" y="74">E</text>
+<text class="tm ts" x="340" y="91">exclusive</text>
+<circle class="b" cx="340" cy="300" r="34"/>
+<text class="tb" x="340" y="294">S</text>
+<text class="tm ts" x="340" y="311">shared</text>
+<circle class="b" cx="570" cy="190" r="34"/>
+<text class="tb" x="570" y="184">M</text>
+<text class="tm ts" x="570" y="201">modified</text>
+<line class="la" x1="539.327" y1="204.669" x2="372.477" y2="284.468"/>
+<polygon class="hda" points="372.5,284.5 382.5,283.8 379.3,277.1"/>
+<line class="la" x1="340" y1="114" x2="340" y2="264"/>
+<polygon class="hda" points="340.0,264.0 343.7,254.7 336.3,254.7"/>
+<line class="lx" x1="536" y1="190" x2="146" y2="190"/>
+<polygon class="hdx" points="146.0,190.0 155.3,193.7 155.3,186.3"/>
+<line class="lx" x1="309.327" y1="94.6695" x2="142.477" y2="174.468"/>
+<polygon class="hdx" points="142.5,174.5 152.5,173.8 149.3,167.1"/>
+<line class="lx" x1="309.327" y1="285.331" x2="142.477" y2="205.532"/>
+<polygon class="hdx" points="142.5,205.5 149.3,212.9 152.5,206.2"/>
+<text class="tl ta ts" x="474" y="259.5">read request: supply the data,</text>
+<text class="tl ta ts" x="474" y="276.5">memory gets it, pull "Share"</text>
+<text class="tl ta ts" x="350" y="227.5">read request:</text>
+<text class="tl ta ts" x="350" y="244.5">pull "Share"</text>
+<text class="tr tx ts" x="206" y="103.5">read-exclusive</text>
+<text class="tr tx ts" x="206" y="120.5">request</text>
+<text class="tr tx ts" x="206" y="259.5">read-exclusive or</text>
+<text class="tr tx ts" x="206" y="276.5">upgrade request</text>
+<text class="tl tx ts" x="354" y="176">read-exclusive: supply the data</text>
+<text class="ts" x="340" y="352">S sees a read request: pull "Share" and stay in S. I (or a different tag): no action.</text>
+<text class="tm ts" x="340" y="372">Blue: another cache reads, so this cache goes to S. Red: another cache writes, so this cache goes to I.</text>
+</svg>

@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>CS 4290 tutor</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1c1c1c;--mut:#666;--line:#d9d9d6;--pan:#f5f5f2;--acc:#2456c9;--ok:#1a7f37;--mid:#9a6700;--bad:#c62828}
+@media(prefers-color-scheme:dark){:root{--bg:#16171a;--fg:#e2e2e2;--mut:#9a9a9a;--line:#33353a;--pan:#1e2024;--acc:#7aa2ff;--ok:#56d364;--mid:#e3b341;--bad:#ff7b72}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--fg);display:grid;grid-template-columns:var(--nw,250px) minmax(0,1fr) var(--cw,minmax(320px,34%));height:100vh}
+body.nonav{--nw:38px}body.nochat{--cw:38px}
+body.nonav nav>:not(.tog),body.nochat aside>:not(.tog){display:none!important}
+body.nonav nav,body.nochat aside{padding:8px 3px}
+.tog{padding:2px 7px;align-self:flex-start}aside .tog{margin:8px 0 0 3px}body:not(.nochat) aside .tog{margin-left:10px}
+body>*{overflow-y:auto;height:100vh}
+nav{background:var(--pan);border-right:1px solid var(--line);padding:12px}
+nav h1{font-size:16px;margin:0 0 8px}
+.lec{display:block;padding:6px 8px;border-radius:6px;cursor:pointer;margin:2px 0}
+.lec:hover,.lec.on{background:var(--line)}
+.lec small,.blk small,.mut{display:block;color:var(--mut);font-size:12px}
+.blk{margin:10px 0 2px;padding:4px 8px;border-radius:6px;cursor:pointer}.blk:hover{background:var(--line)}
+.qi{display:flex;gap:6px;padding:3px 8px;border-radius:6px;cursor:pointer;font-size:13px}
+.qi:hover,.qi.on{background:var(--line)}.qi small{margin-left:auto;color:var(--mut);white-space:nowrap}
+.page{display:block;width:100%;border:1px solid var(--line);border-radius:6px;margin:8px 0}
+.cell{width:100%;min-width:64px;border:0;background:transparent;color:inherit;font:13px ui-monospace,monospace;padding:3px 2px}
+td:has(.cell){padding:1px 4px;background:color-mix(in srgb,var(--acc) 9%,transparent)}
+input.crib{width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);margin-top:8px}
+main{padding:14px 26px 60px}
+aside{border-left:1px solid var(--line);display:flex;flex-direction:column}
+#log{flex:1;overflow-y:auto;padding:12px}
+.msg{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:var(--pan);overflow-x:auto}
+.msg.you{border-left:3px solid var(--acc)}
+.msg .who{font-size:11px;color:var(--mut);text-transform:uppercase}
+#askbox{border-top:1px solid var(--line);padding:10px;display:flex;gap:8px}
+textarea{width:100%;min-height:70px;font:14px/1.4 ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);resize:vertical}
+#ask{min-height:44px;font-family:inherit}
+button,select{font:inherit;padding:5px 12px;border:1px solid var(--line);border-radius:6px;background:var(--pan);color:var(--fg);cursor:pointer}
+button.go{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+button.link{border:0;background:none;color:var(--acc);padding:5px 4px}
+body.busy button.go{opacity:.5;pointer-events:none}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.bar select{max-width:60%}
+#tabs button{padding:4px 9px}
+.tab.on{border-color:var(--acc);color:var(--acc)}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0;background:var(--pan)}
+.row{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.badge{font-weight:600}.ok{color:var(--ok)}.partial{color:var(--mid)}.wrong{color:var(--bad)}
+.chip{min-width:44px;padding:4px 8px;margin:0 4px 6px 0}
+.chip.first{font-weight:700;text-decoration:underline}
+.chip.on{outline:2px solid var(--acc)}
+.chip.ok{border-color:var(--ok);color:var(--ok)}.chip.partial{border-color:var(--mid);color:var(--mid)}.chip.wrong{border-color:var(--bad);color:var(--bad)}
+.over{color:var(--bad);font-weight:600}
+table{border-collapse:collapse;margin:10px 0;display:block;overflow-x:auto;max-width:100%}
+th,td{border:1px solid var(--line);padding:4px 9px;text-align:left;vertical-align:top}
+th{background:var(--pan)}
+pre{background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:10px;overflow-x:auto;font:13px/1.45 ui-monospace,monospace}
+.card pre,.msg pre,.card th{background:var(--bg)}
+code{font:13px ui-monospace,monospace;background:var(--pan);padding:1px 4px;border-radius:4px}
+blockquote{margin:10px 0;padding:2px 14px;border-left:3px solid var(--line);color:var(--mut)}
+.li{display:flex;gap:8px;margin:3px 0}.li>span{flex:none;min-width:1.2em;color:var(--mut)}
+.fig{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+.fig svg{display:block;margin:auto;max-width:100%;height:auto;font:14px system-ui,sans-serif}
+.fig text{fill:currentColor;text-anchor:middle;dominant-baseline:central}
+.fig .tl{text-anchor:start}.fig .tr{text-anchor:end}.fig .tm{fill:var(--mut)}.fig .ts{font-size:12px}.fig .tb{font-weight:700}
+.fig .tc{font-family:ui-monospace,monospace;font-size:13px}.fig .ta{fill:var(--acc)}.fig .tg{fill:var(--ok)}.fig .tx{fill:var(--bad)}.fig .ty{fill:var(--mid)}
+.fig .b{fill:var(--pan);stroke:currentColor}.fig .n{fill:none;stroke:currentColor}
+.fig .h{fill:color-mix(in srgb,var(--acc) 20%,transparent);stroke:var(--acc)}
+.fig .g{fill:color-mix(in srgb,var(--ok) 20%,transparent);stroke:var(--ok)}
+.fig .r{fill:color-mix(in srgb,var(--bad) 20%,transparent);stroke:var(--bad)}
+.fig .y{fill:color-mix(in srgb,var(--mid) 22%,transparent);stroke:var(--mid)}
+.fig .l{fill:none;stroke:currentColor;stroke-width:1.5}.fig .la{fill:none;stroke:var(--acc);stroke-width:2}
+.fig .lg{fill:none;stroke:var(--ok);stroke-width:2}.fig .lx{fill:none;stroke:var(--bad);stroke-width:2}.fig .lm{fill:none;stroke:var(--mut);stroke-width:1}
+.fig .d{stroke-dasharray:5 4}.fig .hd{fill:currentColor;stroke:none}.fig .hda{fill:var(--acc);stroke:none}.fig .hdg{fill:var(--ok);stroke:none}.fig .hdx{fill:var(--bad);stroke:none}.fig .hdm{fill:var(--mut);stroke:none}
+.slides{margin:14px 0}.slides img{width:200px;border:1px solid var(--line);border-radius:6px;margin:6px 8px 0 0;cursor:zoom-in;vertical-align:top}
+#zoom{position:fixed;inset:0;height:100vh;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;cursor:zoom-out;z-index:9}
+#zoom img{max-width:96vw;max-height:96vh;border-radius:6px}
+h2{margin:6px 0 10px}h3,h4{margin:18px 0 6px}p{margin:8px 0}hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+</style>
+
+<nav>
+  <button class="tog" data-act="tnav" title="Hide or show this list">☰</button>
+  <h1 style="margin-top:8px">CS 4290 tutor</h1>
+  <div class="bar" id="tabs" style="margin:0 0 8px;gap:4px"></div>
+  <label class="mut">Tutor model
+    <select id="model"><option>sonnet</option><option>opus</option><option>haiku</option><option>fable</option></select>
+  </label>
+  <div class="mut" id="limit"></div>
+  <div id="lecs"></div>
+</nav>
+<main id="main"></main>
+<aside>
+  <button class="tog" data-act="tchat" title="Hide or show the tutor">💬</button>
+  <div class="bar" style="padding:10px 12px 0;margin:0"><b id="chattitle"></b><button class="link" data-act="reset">New session</button></div>
+  <div id="log"></div>
+  <div id="askbox"><textarea id="ask" placeholder="Ask the tutor a question about this lecture (Ctrl+Enter sends)"></textarea><button class="go" data-act="ask">Send</button></div>
+</aside>
+
+<script>
+// ---------- Markdown (the subset that the course files use) ----------
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function inl(s) {                       // s is already escaped
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (m, c) => { codes.push(c); return '\x00' + (codes.length - 1) + '\x00'; });
+  s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<i>$2</i>');
+  return s.replace(/\x00(\d+)\x00/g, (m, i) => '<code>' + codes[i] + '</code>');
+}
+let FILL = null, FN = 0;                // mdFill: each empty table cell becomes an input, saved as draft FILL#number
+function mdFill(src, prefix) { FILL = prefix; FN = 0; try { return md(src); } finally { FILL = null; } }
+const LIST = /^(\s*)([-*+]|\d+[.)])\s+(.*)/, FENCE = /^\s*```/, ROW = /^\s*\|/;
+function md(src) {
+  const L = String(src).replace(/\r/g, '').split('\n'), out = [];
+  let i = 0, para = [], m;
+  const flush = () => { if (para.length) { out.push('<p>' + para.map(x => inl(esc(x))).join('<br>') + '</p>'); para = []; } };
+  const cells = r => r.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => inl(esc(c.trim().replace(/\\\|/g, '|'))));
+  while (i < L.length) {
+    const l = L[i];
+    if (FENCE.test(l)) {
+      flush(); const b = []; i++;
+      while (i < L.length && !FENCE.test(L[i])) b.push(L[i++]);
+      i++; out.push('<pre>' + esc(b.join('\n')) + '</pre>');
+    } else if (ROW.test(l) && i + 1 < L.length && /^\s*\|?[\s:|-]*-[\s:|-]*$/.test(L[i + 1])) {
+      flush(); const head = cells(l), rows = []; i += 2;
+      while (i < L.length && ROW.test(L[i])) rows.push(cells(L[i++]));
+      out.push('<table><tr>' + head.map(c => '<th>' + c + '</th>').join('') + '</tr>' +
+        rows.map(r => '<tr>' + r.map(c => '<td>' + (c || !FILL ? c : `<input class="cell" data-draft="${FILL}#${FN}" value="${esc(drafts[FILL + '#' + FN++] || '')}">`) + '</td>').join('') + '</tr>').join('') + '</table>');
+    } else if (m = l.match(/^(#{1,6})\s+(.*)/)) {
+      flush(); const h = Math.min(m[1].length + 1, 5); out.push(`<h${h}>${inl(esc(m[2]))}</h${h}>`); i++;
+    } else if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) {
+      flush(); out.push('<hr>'); i++;
+    } else if (/^>/.test(l)) {
+      flush(); const b = [];
+      while (i < L.length && /^>/.test(L[i])) b.push(L[i++].replace(/^> ?/, ''));
+      out.push('<blockquote>' + md(b.join('\n')) + '</blockquote>');
+    } else if (m = l.match(LIST)) {
+      flush(); const item = [m[3]]; i++;
+      while (i < L.length && /^\s+\S/.test(L[i]) && !LIST.test(L[i]) && !FENCE.test(L[i]) && !ROW.test(L[i])) item.push(L[i++].trim());
+      out.push(`<div class="li" style="margin-left:${m[1].length * 0.55}em"><span>${/\d/.test(m[2]) ? m[2] : '•'}</span><div>${item.map(x => inl(esc(x))).join('<br>')}</div></div>`);
+    } else if (!l.trim()) { flush(); i++; }
+    else { para.push(l.trim()); i++; }
+  }
+  flush();
+  return out.join('');
+}
+
+// ---------- state ----------
+const $ = s => document.querySelector(s);
+const J = (u, b) => fetch(u, b ? { method: 'POST', body: JSON.stringify(b) } : {}).then(r => r.json());
+let toc = [], prog = {}, sessions = {}, lessons = {}, probs = {}, exams = {}, rv = {}, Q = [];      // Q: the review queue, flat
+let cur = { lec: localStorage.lec || '09', tab: { lesson: 'lesson', errors: 'errors' }[localStorage.tab] || 'review', prob: null, q: 0, view: 'p' }, busy = false, t0 = 0;
+const drafts = JSON.parse(localStorage.drafts || '{}');      // typed answers and table cells, kept in the browser
+const spent = JSON.parse(localStorage.spent || '{}');        // seconds that each problem was on the screen
+let tkey = null;                                             // the problem whose timer runs now
+const elapsed = () => Math.floor((spent[tkey] || 0) + (Date.now() - t0) / 1000);
+function pause() { if (tkey) { spent[tkey] = elapsed(); localStorage.spent = JSON.stringify(spent); tkey = null; } }
+// The tables of a problem that have a filled cell, as Markdown. The tutor gets them before the typed answer.
+const tables = root => [...root.querySelectorAll('table')].filter(t => [...t.querySelectorAll('.cell')].some(c => c.value.trim())).map(t =>
+  [...t.rows].map((r, k) => '| ' + [...r.cells].map(c => (c.querySelector('.cell') || { value: c.textContent }).value.trim().replace(/\|/g, '/')).join(' | ') + ' |' +
+    (k ? '' : '\n|' + '---|'.repeat(r.cells.length))).join('\n')).join('\n\n');
+const answer = card => [tables(card.closest('[data-fill]')), card.querySelector('textarea').value.trim()].filter(Boolean).join('\n\n');
+// The answer card can get more tables: their Markdown source is the draft KEY#x, their cells are KEY#x#number.
+const extra = dk => `<div class="xt">${mdFill(drafts[dk + '#x'] || '', dk + '#x')}</div>
+  <div class="row"><button data-act="addtable" data-dk="${dk}">+ Add a table</button>${drafts[dk + '#x'] ? `<button class="link" data-act="deltables" data-dk="${dk}">Remove my tables</button>` : ''}
+  <span class="mut">Tab goes to the next cell. Enter goes down one row.</span></div>`;
+const WORD = { ok: 'correct', partial: 'partly correct', wrong: 'wrong' };
+const saveProg = () => J('/api/progress', prog);
+const mode = () => cur.tab !== 'review' ? 'lesson' : cur.view === 'x' ? 'exam' : 'problems';
+const unit = () => mode() === 'exam' ? cur.exam : cur.lec;      // what the tutor session is about
+const key = () => mode() + ':' + unit();
+const level = (s, max) => s >= 0.8 * max ? 'ok' : s >= 0.5 * max ? 'partial' : 'wrong';
+
+const hm = m => Math.floor(m / 60) + ' h ' + String(Math.floor(m % 60)).padStart(2, '0');
+const graded = it => it.kind === 'p' && (prog.problems[it.lec] || {})[it.id];
+const isDone = it => !!(prog.done[it.key] || graded(it) || (it.kind === 'x' && Object.keys((prog.exams[it.exam] || { p: {} }).p).length >= it.nprob));
+// study minutes from now to the end of the last window of review.json, less 15% for short breaks
+const avail = () => rv.windows.reduce((s, [a, b]) => s + Math.max(0, new Date(b) - Math.max(Date.now(), new Date(a))), 0) / 60000 * 0.85;
+function sideReview() {
+  const left = Q.filter(i => !rv.blocks[i.b].opt && !isDone(i)).reduce((s, i) => s + i.min, 0), av = avail();
+  return `<div class="mut" style="margin:8px 0">Required work left: <b>${hm(left)}</b><br>Study time left: <b class="${left <= av ? 'ok' : 'wrong'}">${hm(av)}</b>
+    <br>${esc(rv.limit || '')}${left > av ? '<br><b class="wrong">Not sufficient time. Do not do the optional blocks.</b>' : ''}</div>` +
+    rv.blocks.map((b, bi) => {
+      const its = Q.filter(i => i.b === bi), todo = its.filter(i => !isDone(i));
+      return `<div class="blk" data-q="${(todo[0] || its[0]).k}"><b>${esc(b.title)}</b>
+        <small>${its.length - todo.length}/${its.length} done · ${todo.reduce((s, i) => s + i.min, 0)} min left${b.opt ? ' · optional' : ''}</small></div>` +
+        (Q[cur.q].b !== bi ? '' : its.map(i => {
+          const r = graded(i);
+          return `<a class="qi ${i.k === cur.q ? 'on' : ''}" data-q="${i.k}"><span class="${r ? level(r.score, r.max) : ''}">${isDone(i) ? '✓' : '○'}</span>
+            <span>${esc(i.kind === 'p' ? `L${+i.lec} ${i.id} ${i.title}` : i.title.replace(/\*/g, '').split('. ')[0])}</span><small>${i.min} min</small></a>`;
+        }).join(''));
+    }).join('');
+}
+function go(k) {                        // open item k of the review queue
+  cur.q = Math.max(0, Math.min(k, Q.length - 1)); localStorage.q = Q[cur.q].key;
+  const it = Q[cur.q];
+  cur.tab = 'review'; cur.view = it.kind;
+  if (it.kind === 'p') { cur.lec = it.lec; cur.prob = it.id; }
+  if (it.kind === 'x') cur.exam = it.exam;
+  show();
+}
+function qhead() {
+  const it = Q[cur.q], b = rv.blocks[it.b], onq = cur.view !== 'p' || (it.lec === cur.lec && it.id === cur.prob);
+  return `<div class="bar"><button data-act="qprev">◀ Back</button>
+    <b>${onq ? `Item ${cur.q + 1} of ${Q.length}` : 'Extra problem (not in the plan)'}</b><span class="mut">${esc(b.title)}</span>
+    ${!onq ? `<button data-q="${cur.q}">Back to the plan</button>` : graded(it) ? '' : `<button data-act="qdone">${prog.done[it.key] ? 'Mark as not done' : 'Mark as done'}</button>`}
+    <button class="go" data-act="qnext">Next ▶</button></div>` + (onq && b.note ? `<p class="mut">${esc(b.note)}</p>` : '');
+}
+function showTask() {
+  const it = Q[cur.q];
+  $('#main').innerHTML = qhead() + `<h2>Task</h2>${md(it.title)}<p class="mut">About ${it.min} minutes. Press "Mark as done" when the task is complete.</p>`;
+}
+function side() {
+  $('#tabs').innerHTML = [['lesson', 'Learn'], ['review', 'Review'], ['errors', 'Error log']]
+    .map(([t, n]) => `<button class="tab ${cur.tab === t ? 'on' : ''}" data-tab="${t}">${n}</button>`).join('');
+  $('#lecs').innerHTML = cur.tab === 'review' ? sideReview() : [...toc.filter(l => +l.n >= 9), ...toc.filter(l => +l.n < 9)].map(l => {
+    const c = Object.keys((prog.lesson[l.n] || {}).checks || {}).length, p = Object.keys(prog.problems[l.n] || {}).length;
+    return `<a class="lec ${l.n === cur.lec ? 'on' : ''}" data-lec="${l.n}"><b>${+l.n}</b> ${esc(l.title)}
+      <small>${esc(l.weight)} · checks ${c}/${l.nchecks} · problems ${p}/${l.problems.length}</small></a>`;
+  }).join('');
+}
+function chat() {
+  const s = sessions[key()] || { log: [] };
+  $('#chattitle').textContent = mode() === 'exam' ? 'Tutor: ' + Q[cur.q].title : `Tutor: lecture ${+cur.lec}, ${mode()}`;
+  $('#log').innerHTML = s.log.map(m => `<div class="msg ${m.role}"><div class="who">${m.role}</div>${md(m.text)}</div>`).join('')
+    || '<p class="mut">The tutor grades your answers here. You can also ask a question at any time.</p>';
+  $('#log').scrollTop = 1e9;
+}
+async function show() {
+  pause();
+  localStorage.lec = cur.lec; localStorage.tab = cur.tab;
+  side(); chat();
+  if (cur.tab === 'lesson') await showLesson();
+  else if (cur.tab === 'review') await (cur.view === 't' ? showTask() : cur.view === 'x' ? showExam() : showProblems());
+  else showErrors();
+}
+
+// ---------- lesson ----------
+async function showLesson() {
+  const n = cur.lec, d = lessons[n] ||= await J('/api/lesson/' + n), pl = prog.lesson[n] ||= { step: 0, checks: {} };
+  const i = Math.max(0, Math.min(pl.step, d.steps.length - 1)), s = d.steps[i];
+  $('#main').innerHTML = `<div class="bar"><button data-act="prev">◀ Back</button>
+    <select id="stepsel">${d.steps.map((x, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${k + 1}/${d.steps.length}  ${esc(x.title)}</option>`).join('')}</select>
+    <button class="go" data-act="next">Next ▶</button></div><h2>${esc(s.title)}</h2>` +
+    (s.figs || []).map(f => `<div class="fig">${f}</div>`).join('') + md(s.md) +
+    ((s.slides || []).length ? `<div class="slides"><div class="mut">From the lecture slides (click one to enlarge it). A slide with an animation shows all its steps in one picture.</div>${s.slides.slice(0, 8).map(p =>
+      `<img loading="lazy" src="/slide/${n}/${p}" alt="Slide ${p}" title="Slide ${p}" data-zoom onerror="this.remove()">`).join('')}</div>` : '') +
+    s.checks.map(c => `<div class="card" data-check="${c.n}"><b>Check ${c.n}.</b>${md(c.q)}
+      <textarea data-draft="c${n}-${c.n}" placeholder="Write your answer. Ctrl+Enter sends it.">${esc(drafts[`c${n}-${c.n}`] || '')}</textarea>
+      <div class="row"><button class="go" data-act="check">Check my answer</button>
+      <span class="badge ${pl.checks[c.n] || ''}">${WORD[pl.checks[c.n]] || ''}</span>
+      <button class="link" data-act="answer">Show the answer</button></div><div class="ref"></div></div>`).join('') +
+    `<div class="bar" style="margin-top:24px"><button class="go" data-act="next">Next ▶</button></div>`;
+  $('#main').scrollTop = 0;
+}
+function step(k) {
+  const pl = prog.lesson[cur.lec], n = lessons[cur.lec].steps.length;
+  pl.step = Math.max(0, Math.min(k, n - 1)); saveProg(); showLesson();
+}
+async function gradeCheck(card) {
+  const n = +card.dataset.check, a = card.querySelector('textarea').value.trim(), lec = cur.lec;
+  if (!a) return;
+  const text = await send({ kind: 'check', n, answer: a }, `**Check ${n}.** ${a}`);
+  if (text == null) return;
+  const first = text.trim().split('\n')[0].toUpperCase();
+  const v = /PARTLY/.test(first) ? 'partial' : /WRONG/.test(first) ? 'wrong' : /CORRECT/.test(first) ? 'ok' : null;
+  if (!v) return;
+  prog.lesson[lec].checks[n] = v; saveProg(); side();
+  const b = card.querySelector('.badge'); b.className = 'badge ' + v; b.textContent = WORD[v];
+}
+
+// ---------- problems ----------
+async function showProblems() {
+  const n = cur.lec, d = probs[n] ||= await J('/api/problems/' + n), pp = prog.problems[n] ||= {};
+  const first = toc.find(l => l.n === n).first;
+  const it = d.items.find(x => x.id === cur.prob) || d.items[0];
+  cur.prob = it.id; tkey = n + it.id; t0 = Date.now();
+  const done = pp[it.id];
+  $('#main').innerHTML = qhead() + `<div class="row" style="margin:0 0 8px"><span>Problems of lecture</span>
+    <select id="lecsel">${toc.map(l => `<option value="${l.n}" ${l.n === n ? 'selected' : ''}>${+l.n} ${esc(l.title)}</option>`).join('')}</select>
+    <button class="link" data-act="notes">Notes: summary sheet of this lecture</button></div><div>` + d.items.map(x => {
+    const r = pp[x.id];
+    return `<button class="chip ${x.id === it.id ? 'on' : ''} ${first.includes(x.id) ? 'first' : ''} ${r ? level(r.score, r.max) : ''}" data-prob="${x.id}">${x.id}</button>`;
+  }).join('') + `</div><div class="mut">Underlined: the problems of the first pass. Colors: your last score.<br>
+    Open notes: use your crib sheet, as in the real exam. When the sheet does not help, write a note in the field below your answer.</div>` +
+    `<h2>${it.id}. ${esc(it.title)}</h2>
+    <div class="row" style="margin:0 0 8px">${it.points ? `<span>${it.points} points</span>` : ''}
+      <span>Time: <span id="timer">${clock(Math.floor(spent[n + it.id] || 0))}</span>${it.minutes ? ` of ${it.minutes}:00` : ''}</span>
+      <button class="link" data-act="treset">Reset the timer</button>
+      <span class="badge ${done ? level(done.score, done.max) : ''}" id="score">${done ? `Last score: ${done.score}/${done.max}` : ''}</span></div>` +
+    (d.notes ? `<details><summary>Notes for this problem file</summary>${md(d.notes)}</details>` : '') +
+    (it.pre ? md(it.pre) : '') + `<div data-fill>` + mdFill(it.md, `p${n}-${it.id}`) +
+    `<div class="card"><div class="mut">You can type in the blue cells of the tables above. The tutor gets each table that you fill in, together with this field.</div>
+      <div class="extra">${extra(`p${n}-${it.id}`)}</div>
+      <textarea data-draft="p${n}-${it.id}" style="min-height:120px" placeholder="Results that are not in a table, and the main steps. Ctrl+Enter sends it.">${esc(drafts[`p${n}-${it.id}`] || '')}</textarea>
+      <input class="crib" data-crib="${n}:${it.id}" value="${esc(prog.crib[n + ':' + it.id] || '')}" placeholder="Crib sheet note: what was missing, wrong or slow to find?">
+      <div class="row"><button class="go" data-act="grade">Grade my answer</button>
+      <button class="link" data-act="solution">Show the solution</button></div><div class="ref"></div></div></div>`;
+  $('#main').scrollTop = 0;
+}
+const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const xsecs = pe => pe.secs != null ? pe.secs : pe.t0 ? Math.floor((Date.now() - pe.t0) / 1000) : 0;      // exam time: saved, so a reload keeps it
+setInterval(() => {
+  const el = $('#timer'), x = $('#xtimer');
+  if (x) { const s = xsecs(prog.exams[cur.exam]); x.textContent = clock(s); x.className = s > exams[cur.exam].minutes * 60 ? 'over' : ''; }
+  if (!el || !tkey) return;
+  const s = elapsed(), it = (probs[cur.lec] || { items: [] }).items.find(x => x.id === cur.prob);
+  el.textContent = clock(s);
+  el.className = it && it.minutes && s > it.minutes * 60 ? 'over' : '';
+}, 1000);
+function score(text) {                 // the SCORE and CAUSE lines of a grading, or null
+  const m = [...text.matchAll(/SCORE:\s*([\d.]+)\s*\/\s*([\d.]+)/gi)].pop(), c = text.match(/CAUSE:\s*\(?([a-d])\)?\W*(.*)/i);
+  return m && { score: +m[1], max: +m[2], cause: c ? c[1].toLowerCase() : '', note: c ? c[2].trim() : '' };
+}
+
+// ---------- exams ----------
+async function showExam() {
+  const id = cur.exam, d = exams[id] ||= await J('/api/exam/' + id), pe = prog.exams[id] ||= { p: {} };
+  const got = Object.values(pe.p).reduce((s, r) => s + r.score, 0), of = Object.values(pe.p).reduce((s, r) => s + r.max, 0);
+  $('#main').innerHTML = qhead() + `<h2>${esc(d.title)}</h2><p class="mut">${esc(d.note)}</p>
+    <div class="card"><b>How to do this exam</b>${md(`1. Press **Start the timer**. Do all problems on paper, as in the real exam. Use your crib sheet.
+2. Time: about ${d.minutes} minutes. This is an estimate of 1.2 minutes for each point, because the instructor gives no time limit in the files.
+3. Press **Stop the timer**. Then type your results below each problem and press **Grade my answer**.
+4. When the crib sheet did not help, write a note in the field below your answer.
+5. This timer is for the full exam, not for one problem.`)}
+      <div class="row"><button class="go" data-act="xstart">${pe.t0 ? 'Start again from 0:00' : 'Start the timer'}</button>
+      ${pe.t0 && pe.secs == null ? '<button data-act="xstop">Stop the timer</button>' : ''}
+      <span>Time: <span id="xtimer">${clock(xsecs(pe))}</span> of ${d.minutes}:00</span>
+      <span class="badge">${of ? `Graded so far: ${got}/${of}` : ''}</span>
+      ${d.pages ? `<a href="/exampdf/${id}" target="_blank">Open the PDF in a new tab</a>` : ''}</div></div>` +
+    Array.from({ length: d.pages }, (_, k) => `<img class="page" src="/exampage/${id}/${k + 1}" alt="Page ${k + 1}">`).join('') +
+    d.problems.map(p => {
+      const r = pe.p[p.n], dk = `x${id}-${p.n}`;
+      return `<div data-fill>` + (p.md ? `<hr><h3>Problem ${p.n}. [${p.points} points] ${esc(p.title)}</h3>` + mdFill(p.md, dk) : '') +
+        `<div class="card" data-xn="${p.n}"><b>Your answer to Problem ${p.n}</b> (${esc(p.title)}, ${p.points} points)
+        <div class="extra">${extra(dk)}</div>
+        <textarea data-draft="${dk}" style="min-height:120px" placeholder="Results that are not in a table, and the main steps of each part. Ctrl+Enter sends it.">${esc(drafts[dk] || '')}</textarea>
+        <input class="crib" data-crib="${id}:${p.n}" value="${esc(prog.crib[id + ':' + p.n] || '')}" placeholder="Crib sheet note: what was missing, wrong or slow to find?">
+        <div class="row"><button class="go" data-act="xgrade">Grade my answer</button>
+        <span class="badge ${r ? level(r.score, r.max) : ''}">${r ? `Last score: ${r.score}/${r.max}` : ''}</span>
+        <button class="link" data-act="xkey">Show the key</button></div><div class="ref"></div></div></div>`;
+    }).join('');
+}
+async function gradeExam(card) {
+  const n = +card.dataset.xn, id = cur.exam, a = answer(card);
+  if (!a) return;
+  const text = await send({ kind: 'problem', id: n, answer: a, secs: xsecs(prog.exams[id]) }, `**Problem ${n}.**\n\n${a}`);
+  const r = text != null && score(text);
+  if (!r) return;                      // no score line: nothing is recorded
+  prog.exams[id].p[n] = r; saveProg(); side();
+  if (card.isConnected) { const b = card.querySelector('.badge'); b.className = 'badge ' + level(r.score, r.max); b.textContent = `Last score: ${r.score}/${r.max}`; }
+}
+async function gradeProblem(card) {
+  const a = answer(card), id = cur.prob, lec = cur.lec;
+  if (!a || busy) return;
+  const secs = elapsed();
+  pause(); delete spent[lec + id]; localStorage.spent = JSON.stringify(spent);      // the timer stops. The next try starts at 0:00.
+  const text = await send({ kind: 'problem', id, answer: a, secs }, `**Problem ${id}.**\n\n${a}`);
+  if (text == null) return;
+  const sc = score(text);
+  if (!sc) return;                     // no score line: nothing is recorded
+  const r = prog.problems[lec][id] = { ...sc, secs };
+  saveProg(); side();
+  if (id === cur.prob && lec === cur.lec && $('#score')) { const b = $('#score'); b.className = 'badge ' + level(r.score, r.max); b.textContent = `Last score: ${r.score}/${r.max}`; }
+}
+
+// ---------- error log ----------
+const CAUSE = { a: 'did not know the rule', b: 'applied the rule wrongly', c: 'arithmetic or hex error', d: 'did not read the statement' };
+function showErrors() {
+  const rows = [];
+  for (const l of toc) {
+    for (const [n, v] of Object.entries((prog.lesson[l.n] || {}).checks || {}))
+      if (v !== 'ok') rows.push([+l.n, 'Check ' + n, WORD[v], '', 'lesson']);
+    for (const [id, r] of Object.entries(prog.problems[l.n] || {}))
+      if (r.score < r.max) rows.push([+l.n, id, `${r.score}/${r.max}`, [CAUSE[r.cause], r.note].filter(Boolean).join(': '), 'review', id]);
+  }
+  for (const it of Q.filter(i => i.kind === 'x'))
+    for (const [n, r] of Object.entries((prog.exams[it.exam] || { p: {} }).p))
+      if (r.score < r.max) rows.push([it.title, 'Problem ' + n, `${r.score}/${r.max}`, [CAUSE[r.cause], r.note].filter(Boolean).join(': '), it.k]);
+  const notes = Object.entries(prog.crib).map(([k, v]) => (/^\d\d:/.test(k) ? `Lecture ${+k.slice(0, 2)}, ${k.slice(3)}` : `${(Q.find(i => i.exam === k.split(':')[0]) || { title: k }).title}, problem ${k.split(':')[1]}`) + ': ' + v);
+  $('#main').innerHTML = '<h2>Crib sheet notes</h2>' + (notes.length ? `<p class="mut">Copy this list into Claude Code and ask for a revision of the crib sheet.</p><pre>${esc(notes.join('\n'))}</pre>`
+    : '<p class="mut">No notes yet. In the Review tab, each problem has a field for a note about your crib sheet.</p>') + '<h2>Error log</h2>' + (rows.length ? '<table><tr><th>Lecture or exam</th><th>Item</th><th>Result</th><th>Cause</th><th></th></tr>' +
+    rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${esc(r[3])}</td>
+      <td><button class="link" ${typeof r[4] === 'number' ? `data-q="${r[4]}"` : `data-goto="${String(r[0]).padStart(2, '0')}|${r[4]}|${r[5] || ''}"`}>Open</button></td></tr>`).join('') + '</table>'
+    : '<p class="mut">No lost points yet. Each check that is not correct and each problem below full score comes here.</p>');
+}
+
+// ---------- tutor ----------
+async function send(payload, display) {
+  if (busy) return null;
+  busy = true; document.body.classList.add('busy');
+  document.body.classList.remove('nochat'); localStorage.nochat = '';      // the reply must be visible
+  const k = key(), log = (sessions[k] ||= { log: [] }).log, last = { role: 'tutor', text: '' };
+  log.push({ role: 'you', text: display }, last); chat();
+  const draw = () => { if (k === key()) { $('#log').lastElementChild.innerHTML = '<div class="who">tutor</div>' + md(last.text || '…'); $('#log').scrollTop = 1e9; } };
+  draw();
+  try {
+    const r = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ ...payload, mode: mode(), lec: unit(), model: $('#model').value, display }) });
+    if (!r.ok) throw new Error((await r.json()).error || 'server error ' + r.status);
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    for (let end = false; !end;) {
+      const { value, done } = await rd.read();
+      buf += done ? '\n' : dec.decode(value, { stream: true });
+      end = done;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1);
+        if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.t) last.text += ev.t;
+        else if (ev.error) last.text += '\n\n**Error from the tutor engine:** ' + ev.error;
+        else if (ev.done && ev.limit != null) $('#limit').textContent = `5-hour usage limit: ${Math.round(ev.limit * 100)}% used`;
+        draw();
+      }
+    }
+  } catch (e) { last.text += '\n\n**Error:** ' + e.message + '. Is the server running?'; }
+  if (!last.text) last.text = '**Error:** the tutor gave no reply.';
+  draw();
+  busy = false; document.body.classList.remove('busy');
+  return last.text;
+}
+
+// ---------- events ----------
+document.addEventListener('click', async e => {
+  if ($('#zoom')) return $('#zoom').remove();
+  if (e.target.dataset.zoom != null) return document.body.insertAdjacentHTML('beforeend', `<div id="zoom"><img src="${e.target.src}"></div>`);
+  const t = e.target.closest('[data-lec],[data-tab],[data-prob],[data-act],[data-goto],[data-q]');
+  if (!t) return;
+  const d = t.dataset, card = t.closest('.card');
+  if (d.lec) { cur.lec = d.lec; cur.tab = 'lesson'; show(); }
+  else if (d.tab === 'review') go(cur.q);
+  else if (d.tab) { cur.tab = d.tab; show(); }
+  else if (d.q) go(+d.q);
+  else if (d.prob) { cur.prob = d.prob; show(); }
+  else if (d.goto) { const [lec, tab, id] = d.goto.split('|'); Object.assign(cur, { lec, tab, prob: id || null, view: 'p' }); show(); }
+  else if (d.act === 'qprev') go(cur.q - 1);
+  else if (d.act === 'qnext') go(cur.q + 1);
+  else if (d.act === 'qdone') { const k = Q[cur.q].key; if (prog.done[k]) delete prog.done[k]; else prog.done[k] = 1; saveProg(); show(); }
+  else if (d.act === 'notes') {         // the summary sheet is section 5 of each lesson
+    const le = lessons[cur.lec] ||= await J('/api/lesson/' + cur.lec);
+    (prog.lesson[cur.lec] ||= { step: 0, checks: {} }).step = Math.max(0, le.steps.findIndex(s => /^5\./.test(s.title)));
+    cur.tab = 'lesson'; show();
+  }
+  else if (d.act === 'prev') step(prog.lesson[cur.lec].step - 1);
+  else if (d.act === 'next') step(prog.lesson[cur.lec].step + 1);
+  else if (d.act === 'check') gradeCheck(card);
+  else if (d.act === 'grade') gradeProblem(card);
+  else if (d.act === 'xgrade') gradeExam(card);
+  else if (d.act === 'treset') { tkey = cur.lec + cur.prob; spent[tkey] = 0; t0 = Date.now(); localStorage.spent = JSON.stringify(spent); $('#timer').textContent = '0:00'; $('#timer').className = ''; }
+  else if (d.act === 'tnav' || d.act === 'tchat') { const c = d.act === 'tnav' ? 'nonav' : 'nochat'; localStorage[c] = document.body.classList.toggle(c) ? '1' : ''; }
+  else if (d.act === 'addtable') {
+    const cols = (prompt('Column names, with commas between them:', 'Access, Processor, Load or store, Address') || '').split(',').map(c => c.trim()).filter(Boolean);
+    const rows = cols.length && +prompt('Number of rows:', '6');
+    if (rows > 0) {
+      drafts[d.dk + '#x'] = (drafts[d.dk + '#x'] || '') + `\n\n| ${cols.join(' | ')} |\n|${'---|'.repeat(cols.length)}\n${('|' + ' |'.repeat(cols.length) + '\n').repeat(Math.min(rows, 60))}`;
+      localStorage.drafts = JSON.stringify(drafts); t.closest('.extra').innerHTML = extra(d.dk);
+    }
+  }
+  else if (d.act === 'deltables' && confirm('Remove the tables that you added to this answer?')) {
+    for (const k in drafts) if (k.startsWith(d.dk + '#x')) delete drafts[k];
+    localStorage.drafts = JSON.stringify(drafts); t.closest('.extra').innerHTML = extra(d.dk);
+  }
+  else if (d.act === 'xkey') card.querySelector('.ref').innerHTML = '<hr>' + md((await J(`/api/exam/${cur.exam}/${card.dataset.xn}`)).md);
+  else if (d.act === 'xstart' || d.act === 'xstop') {
+    const pe = prog.exams[cur.exam];
+    if (d.act === 'xstop') pe.secs = xsecs(pe);
+    else if (!pe.t0 || confirm('Start the timer again from 0:00?')) { pe.t0 = Date.now(); delete pe.secs; }
+    saveProg(); showExam();
+  }
+  else if (d.act === 'answer') card.querySelector('.ref').innerHTML = '<hr>' + md((await J(`/api/answer/${cur.lec}/${card.dataset.check}`)).md);
+  else if (d.act === 'solution') card.querySelector('.ref').innerHTML = '<hr>' + md((await J(`/api/solution/${cur.lec}/${cur.prob}`)).md);
+  else if (d.act === 'ask') ask();
+  else if (d.act === 'reset' && !busy && confirm('Start a new tutor session for this lecture? The tutor forgets this conversation. Your scores stay.')) {
+    await J('/api/reset', { key: key() }); delete sessions[key()]; chat();
+  }
+});
+function ask() { const a = $('#ask'), v = a.value.trim(); if (v && !busy) { a.value = ''; send({ kind: 'chat', text: v }, v); } }
+document.addEventListener('input', e => { if (e.target.dataset.draft) { drafts[e.target.dataset.draft] = e.target.value; localStorage.drafts = JSON.stringify(drafts); } });
+document.addEventListener('change', e => {
+  if (e.target.id === 'stepsel') step(+e.target.value);
+  if (e.target.id === 'lecsel') { cur.lec = e.target.value; cur.prob = null; show(); }
+  if (e.target.dataset.crib) { const k = e.target.dataset.crib, v = e.target.value.trim(); if (v) prog.crib[k] = v; else delete prog.crib[k]; saveProg(); }
+  if (e.target.id === 'model') localStorage.model = e.target.value;
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#zoom')) return $('#zoom').remove();
+  if (e.key === 'Enter' && e.target.classList.contains('cell')) {      // Enter in a table cell: the same column, one row down
+    const td = e.target.closest('td'), next = td.parentNode.nextElementSibling;
+    const c = next && next.cells[td.cellIndex] && next.cells[td.cellIndex].querySelector('.cell');
+    return c && c.focus();
+  }
+  if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.target.tagName !== 'TEXTAREA') return;
+  if (e.target.id === 'ask') ask();
+  else e.target.closest('.card').querySelector('button.go').click();
+});
+
+(async () => {
+  $('#model').value = localStorage.model || 'sonnet';
+  for (const c of ['nonav', 'nochat']) document.body.classList.toggle(c, !!localStorage[c]);
+  const st = await J('/api/state');
+  toc = await J('/api/toc');
+  rv = await J('/api/review');
+  Q = rv.blocks.flatMap((b, bi) => b.items.map(i => ({ ...i, b: bi })));
+  Q.forEach((i, k) => i.k = k);
+  prog = { lesson: {}, problems: {}, done: {}, crib: {}, exams: {}, ...st.progress }; sessions = st.sessions;
+  if (!toc.some(l => l.n === cur.lec)) cur.lec = '09';
+  cur.q = Math.max(0, Q.findIndex(i => i.key === localStorage.q));      // the last open item
+  if (!localStorage.q) cur.q = Math.max(0, Q.findIndex(i => !isDone(i)));
+  if (cur.tab === 'review') go(cur.q); else show();
+})();
+</script>
+</html>

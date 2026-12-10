@@ -1,0 +1,236 @@
+\input{cribsheet}
+\begin{document}
+\sheettitle{15}{Synchronization (1/2): concepts and reference code}{Weight: very high \textbar{} Seen: F1 P4, F2 P5}
+\begin{glancebox}
+\begin{multicols}{3}
+\gl{Mutex}{= shared variable, 1 = owned, 0 = free. Release = store 0. Acquire = \textbf{atomically} see 0 and set 1 (others see the 0 too).}
+\gl{\code{EXCH R1,78(R2)}:}{swap R1 with mem[78+R2]. Acquire: R1 = 1, EXCH; R1 = 0 $\to$ acquired; R1 = 1 $\to$ owned, retry. Test-and-set = other atomic read-update.}
+\gl{LL / SC:}{\textbf{LL} = load + put address in link register. \textbf{SC} = store only if its address = link register; returns \textbf{1 = success, 0 = fail} (into its source register, \code{sc R3} $\to$ \code{beqz R3}). A snooped write by another processor to the link address clears the link.}
+\gl{T\&S lock:}{every try writes (1 on 1) $\to$ invalidation each time. \textbf{Test-and-test-and-set}: read first, SC only if 0 (\code{bnez} before \code{sc}). Read of 0 $\neq$ success.}
+\gl{Barrier:}{all must arrive before any can leave. Counter + flag. Simple barrier: \textbf{not reusable}. Sense reversal: toggle \code{localSense}; count, test, reset \textbf{inside lock}; \code{spin(release==localSense)}.}
+\gl{Combining tree:}{2 increments/level, $\log_2 P$ levels $\to$ $2\log_2 P$. Back-off: each failed check doubles the wait.}
+\gl{Coherence}{= order of accesses to the \textbf{same} address. \textbf{Consistency} = to \textbf{different} addresses.}
+\gl{Sequential consistency (SC):}{each processor in program order, processors arbitrarily interleaved, same order seen by all.}
+\gl{Data race:}{same variable, different processors, $\ge$1 write, not ordered by sync.}
+\gl{Release consistency:}{acquire/release not reordered; reads stay \textbf{after} the acquire before them; writes stay \textbf{before} the release after them; all else free.}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols*}{3}
+\sect{Mutex and atomic exchange}
+Shared counter/sum: many call \code{lock()}, one wins, updates, calls \code{unlock()}; next one gets it. Spinning until 0 is easy, but all see the 0 $\to$ need atomic ``see 0 and set 1''. \code{EXCH R1,78(R2)} swaps R1 and mem[78+R2]; 1 in R1 then EXCH: R1 = 1 $\to$ owned by somebody else, try later; R1 = 0 $\to$ was free, now set to 1, acquired.
+
+\sect{LL/SC code (slide 7)}
+LL/SC: atomic instructions are specialized; LL/SC = pair of linked instructions $\to$ build any atomic op.\par
+{\small\noindent\begin{tabular}{@{}l@{}}
+\code{Atomic\ Exchange\ (Swap\ R4\ w/\ 0(R1))}\\
+\code{swap:\ mov\ \ R3,\ R4}\\
+\code{\ \ \ \ \ \ ll\ \ \ R2,0(R1)}\\
+\code{\ \ \ \ \ \ sc\ \ \ R3,0(R1)}\\
+\code{\ \ \ \ \ \ beqz\ R3,swap}\\
+\code{\ \ \ \ \ \ mov\ \ R4,R2}
+\end{tabular}}\par
+
+{\small\noindent\begin{tabular}{@{}l@{}}
+\code{Atomic\ Test\&Set\ (Test\ if\ 0(R1)\ is\ zero,}\\
+\code{set\ to\ one)}\\
+\code{t\&s:\ \ mov\ \ R3,1}\\
+\code{\ \ \ \ \ \ ll\ \ \ R2,0(R1)}\\
+\code{\ \ \ \ \ \ sc\ \ \ R3,0(R1)}\\
+\code{\ \ \ \ \ \ bnez\ R2,t\&s}\\
+\code{\ \ \ \ \ \ beqz\ R3,t\&s}
+\end{tabular}}\par
+
+{\small\noindent\begin{tabular}{@{}l@{}}
+\code{Atomic\ Add\ to\ Shared\ Variable}\\
+\code{upd:\ ll\ \ \ R2,0(R1)}\\
+\code{\ \ \ \ \ add\ \ R3,R2,R4}\\
+\code{\ \ \ \ \ sc\ \ \ R3,0(R1)}\\
+\code{\ \ \ \ \ beqz\ R3,upd}
+\end{tabular}}\par
+
+\code{swap}: R3 = value to store (SC overwrites R3); R2 = old mem; success $\to$ R4 = old mem. \code{t\&s}: \code{bnez R2} = lock was owned; \code{beqz R3} = SC failed. \code{upd}: R2 old, R3 = R2 + R4, retry on fail.
+
+\sect{Locks: test-and-set vs test-and-test-and-set (slide 9)}
+Left = T\&S, right = TTS:\par
+{\small\noindent\begin{tabular}{@{}l@{\hspace{6pt}}l@{}}
+\code{try:\ \ mov\ \ \ R3,\#1} & \code{try:\ \ mov\ \ \ R3,\#1}\\
+\code{\ \ \ \ \ \ ll\ \ \ \ R2,0(R1)} & \code{\ \ \ \ \ \ ll\ \ \ \ R2,0(R1)}\\
+\code{\ \ \ \ \ \ sc\ \ \ \ R3,0(R1)} & \code{\ \ \ \ \ \ bnez\ \ R2,try}\\
+\code{\ \ \ \ \ \ bnez\ \ R2,try} & \code{\ \ \ \ \ \ sc\ \ \ \ R3,0(R1)}\\
+\code{\ \ \ \ \ \ beqz\ \ R3,try} & \code{\ \ \ \ \ \ beqz\ \ R3,try}
+\end{tabular}}\par
+
+Left = simple test-and-set: works, but \textbf{every write sends an invalidation}, most writes redundant (swap 1 with 1). Right = test-and-test-and-set: read, swap only if 0. Read of 0 does not guarantee success (not atomic); read of 1 $\to$ little chance; \textbf{write only when good chance to succeed}. While owned, right loop only reads $\to$ block stays Shared, no invalidations (L14).
+
+\columnbreak
+\sect{Simple barrier (slide 11; line numbers added)}
+{\small\noindent\begin{tabular}{@{}l@{}}
+\code{L1\ \ lock(counterlock);}\\
+\code{L2\ \ \ \ if(count==0)\ release=0;\ \ /*\ First\ resets\ release\ */}\\
+\code{L3\ \ \ \ count++;\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ /*\ Count\ arrivals\ */}\\
+\code{L4\ \ unlock(counterlock);}\\
+\code{L5\ \ if(count==total)\{\ \ \ \ \ \ \ \ \ \ /*\ All\ arrived\ */}\\
+\code{L6\ \ \ \ count=0;\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ /*\ Reset\ counter\ */}\\
+\code{L7\ \ \ \ release\ =\ 1;\ \ \ \ \ \ \ \ \ \ \ \ \ /*\ Release\ processes\ */}\\
+\code{L8\ \ \}else\ \{\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ /*\ Wait\ for\ more\ to\ come\ */}\\
+\code{L9\ \ \ \ spin(release==1);\ \ \ \ \ \ \ \ /*\ Wait\ for\ release\ to\ be\ 1\ */}\\
+\code{L10\ \}}
+\end{tabular}}\par
+
+\code{spin(cond)} = wait until cond is true. Barrier = 2 shared variables: counter of arrivals + flag set by the last arrival. \textbf{Problem: not really reusable}: slow arrives first, spins, reads 0; fast arrives, sets release = 1, runs other code, comes back, \textbf{resets release} (L2), spins; slow reads 0 again $\to$ both stuck forever. Note: test at L5 is \textbf{outside} the lock.
+
+\sect{Correct barrier: sense reversal (slide 12)}
+{\small\noindent\begin{tabular}{@{}l@{}}
+\code{L1\ \ localSense=!localSense;\ \ \ \ /*\ Toggle\ local\ sense\ */}\\
+\code{L2\ \ lock(counterlock);}\\
+\code{L3\ \ \ \ count++;\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ /*\ Count\ arrivals\ */}\\
+\code{L4\ \ \ \ if(count==total)\{\ \ \ \ \ \ \ \ /*\ All\ arrived\ */}\\
+\code{L5\ \ \ \ \ \ count=0;\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ /*\ Reset\ counter\ */}\\
+\code{L6\ \ \ \ \ \ release=localSense;\ \ \ \ /*\ Release\ processes\ */}\\
+\code{L7\ \ \ \ \}}\\
+\code{L8\ \ unlock(counterlock);}\\
+\code{L9\ \ spin(release==localSense);\ /*\ Wait\ to\ be\ released\ */}
+\end{tabular}}\par
+
+init: localSense = 0, release = 0. \textbf{Release in the first barrier acts as reset for the second}: fast comes back, does not change release, waits for it to become 0; slow eventually sees release = 1, leaves, works, comes back, sets release to 0, both go forward. release values: barrier 1 $\to$ 1, barrier 2 $\to$ 0, barrier 3 $\to$ 1. Test + reset inside the lock $\to$ exactly one thread sees \code{count==total}.
+
+\sect{Large-scale systems}
+\textbf{Barrier} (counter updated one by one, slow) $\to$ \textbf{combining tree} (binary): level 1 pairs (0,1), (2,3), ...; level 2: 0 and 2 increment, 1 and 3 wait; level 3: 0 and 4 increment, 1,2,3,5,6,7 spin; top: all spin, a few ``representatives'' counted. 2 increments/level, $\log_2(\text{numProc})$ levels, $2\log_2(\text{numProc})$ small. Ex: 1024 $\to$ 20; 64 $\to$ 12.\par
+\textbf{Lock} (contention even with TTS; every write goes to many spinners; testing less often helps high-contention, hurts low-contention) $\to$ \textbf{exponential back-off}: each failed check doubles the time between checks $\to$ fast for low contention, scalable for high. Also: special hardware support.
+
+\columnbreak
+\sect{Consistency basics}
+\begin{itemize}
+\item (F, D) example: see PT4 (sheet 2). Out-of-order execution exposes reordering to the programmer $\to$ need an intuitive model.
+\item Flag sync: P1 \code{D=Val1; F=1;} (\code{ST D; ST F}), P2 \code{while(F==0); Val2=D;} (\code{wait: LD F; BEQZ F,wait; LD D}). Failure: P2 misses on F, predicts the branch NT, reads \textbf{old D}; P1 writes D, F; P2 gets F = 1 $\to$ prediction correct, no flush $\to$ stale data.
+\item \textbf{SC}: ``result ... same as if the accesses executed by each processor were kept in order and the accesses among different processors were arbitrarily interleaved''; same interleaved order seen by all. Simple implementation: issue next access only when all previous accesses (own and others) complete $\to$ very slow. Better: issue as it sees fit, \textbf{detect and fix} potential SC violations.
+\end{itemize}
+
+\sect{Relaxed and release consistency}
+\begin{itemize}
+\item Two kinds of accesses: data and synchronization. Sync accesses determine order; any two accesses to one variable from two processes, $\ge$1 write, always ordered by sync.
+\item Simple implementation still fast: SC for sync accesses; data accesses freely reordered except around sync.
+\item \textbf{Data race} = data accesses to the same variable in different processors not ordered by sync. Most programs are data-race-free $\to$ relaxed models work well. Models: Weak, Processor, Release, Lazy Release, Scope. All fine for data-race-free programs; with races, more relaxed $\to$ weirder behavior.
+\item \textbf{Release consistency}: Acquire = intend to read shared data (\code{mutex\_lock()}, \code{cond\_wait()}). Release = done writing shared data (\code{mutex\_unlock()}, \code{cond\_signal()}). Any order possible except:
+\end{itemize}
+\begin{tabularx}{\linewidth}{@{}X c@{}}
+\toprule
+Move & Allowed? \\
+\midrule
+acquire $\leftrightarrow$ release swap & No \\
+read moves \textbf{above} the acquire before it & No \\
+write moves \textbf{below} the release after it & No \\
+read moves below a release / write moves above an acquire & Yes \\
+access outside moves into the critical section & Yes \\
+\bottomrule
+\end{tabularx}
+\begin{itemize}
+\item \code{lock; x=x+1; y=y+1; unlock} in both threads (other: \code{x=x-1; y=y-1}) $\to$ \textbf{works}: each read-then-write pair is held at both ends.
+\item T1 \code{lock; a\_local=x; b\_local=y; unlock}, T2 \code{lock; x=1; y=1; unlock} $\to$ \textbf{does not work as expected} (T1 reads only, T2 writes only; arrows in PT4).
+\item Trade-offs: stronger = easier to write and debug; weaker = easier to get performance; hardware can close the gap. Past: expensive HW + experts $\to$ weaker models. Now: cheap HW, many programmers.
+\end{itemize}
+
+\end{multicols*}
+\newpage
+\sheettitle{15}{Synchronization (2/2): problem types}{Weight: very high \textbar{} Seen: F1 P4, F2 P5}
+\begin{glancebox}
+\begin{multicols}{3}
+\gl{SC procedure:}{program order per processor fixed; any interleaving; 1 line = 1 step; \code{if} test + body = 2 steps; \code{while(X==0)} passes when X $\neq$ 0 at that moment. Possible $\to$ one full interleaving + execute it. Impossible $\to$ order conditions + program order form a cycle, or ``every write to X happens before line k''. Stuck $\to$ gate variable 0 after the other ends.}
+\gl{Barrier bug recipe:}{find the window (shared write or test outside the lock; release before reset; reset by the waiter) $\to$ slow waits $\to$ last stops inside the window $\to$ released thread does Work, arrives again (\code{cnt++}) $\to$ window closes, arrival lost or signal erased $\to$ all ``wait forever'' + why. Notation \code{[C1: L1,L2] [C2: Work] [C1: L9]} (say ``waits'').}
+\gl{State table columns:}{cnt, rel, localSense per thread.}
+\gl{LL/SC trace:}{LL sets link; first SC wins, R3 = 1, clears others' link; failed SC R3 = 0, no store, retry from label.}
+\gl{Locks:}{atomic needed; T\&S writes each try; TTS reads first (\code{bnez} before \code{sc}).}
+\gl{Sense reversal:}{toggle ls; lock; count++; if last \{count = 0; release = ls\}; unlock; spin(release == ls).}
+\gl{RC:}{reads stay below acquire; writes stay above release; acq/rel never swap; rest free.}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols*}{3}
+\begin{problemtype}{Sequential consistency: which outputs are possible}{F1 P4a-e}
+\look two code fragments, ``all variables shared, initially zero'', ``sequential consistency'', ``Is it possible ...? If yes, show the interleaving. If no, explain why not'', ``stuck and never print''.\par
+\solve \begin{enumerate}
+\item Number the lines of each processor. Program order inside one processor is fixed; interleave freely.
+\item One line = one atomic step. \code{if(test)} and its body = 2 steps. \code{while(X==0);} = gate: passes at any moment X $\neq$ 0; the value can change after the pass.
+\item For each printed value find the write that produced it (who writes it, with which value).
+\item Possible $\to$ give \textbf{one} interleaving, then execute it line by line and check every value.
+\item Not possible $\to$ write order conditions (``line a before line b'') + program order; a \textbf{cycle} = impossible; or show ``every write to X happens before line k''.
+\item Stuck $\to$ the gate variable is 0 after the other processor finished; if the other processor surely writes $\neq$ 0, answer No.
+\end{enumerate}
+\mind printf reads A, B, C at print time (the other processor can change A before the print). Temporaries (\code{Atmp}, \code{Btmp}) = one shared access per line. ``Possible'' needs one order, not a likely one.\par
+\trap Reordering lines inside one processor. Forgetting the window between \code{if} test and body. Saying ``not possible'' because unlikely. Not giving the full interleaving for ``Yes''.\par
+\eg (F1 P4, no key; exhaustive search) P0: \code{1 A=10; 2 Atmp=A; 3 B=Atmp-2; 4 while(C==0); 5 C=6; 6 printf(A,B,C)}. P1: \code{1 Btmp=B; 2 C=Btmp; 3 if(C==0) 4 C=3; 5 A=3}. Facts: Btmp $\in$ \{0, 8\} only; all outputs = \textbf{``10 8 6'', ``3 8 6'', ``3 1 6''}; never stuck.
+\begin{enumerate}[label=\alph*)]
+\item ``10 8 6''? \textbf{Yes}: \code{[P0:1,2,3] [P1:1,2,3] [P0:4,5,6] [P1:5]} (Btmp 8, C 8, test false, P0 prints, then A=3).
+\item Stuck? \textbf{No}: Btmp $\neq$ 0 $\to$ line 2 makes C $\neq$ 0; Btmp = 0 $\to$ line 3 reads C = 0 (only P1 writes C before the gate passes) $\to$ C = 3. P1 has no gate, always ends.
+\item C = 3? \textbf{No}: every P1 write to C happens before P0 passes line 4 (after it, C $\neq$ 0 so line 4 of P1 is skipped). P0 line 5 \code{C=6} is the last write $\to$ prints 6.
+\item C $\neq$ 3, 6? \textbf{No}: same reason, C is always 6.
+\item B $\neq$ 8? \textbf{Yes}: \code{[P0:1] [P1:1,2,3,4,5] [P0:2,3,4,5,6]} $\to$ Atmp 3, B 1, prints \textbf{``3 1 6''}.
+\end{enumerate}
+\end{problemtype}
+
+\begin{problemtype}{Barrier or lock bug: show a failing interleaving}{F2 P5, slides}
+\look two versions of a barrier/lock (``Implementation 1 is correct, 2 does not''), ``show a (sequentially consistent) execution order'', \code{[Core: Line]} notation, ``Work'', tot = 2.\par
+\solve \begin{enumerate}
+\item Diff the versions. Find the \textbf{window}: a shared write outside the lock, a test outside the lock, a reset done by the wrong thread, or a signal that a reset can erase.
+\item Slow thread arrives first and waits (spin).
+\item Last thread opens the release but stops \textbf{inside} the window.
+\item Released thread does Work, comes back, changes shared state (\code{cnt++}, toggles, resets) inside the window.
+\item Other thread finishes the window $\to$ an arrival is lost / the signal is erased.
+\item End with all threads ``waits'' (or one leaves early) + one sentence: which variable can never change, and why.
+\end{enumerate}
+\mind \code{locSens(e)} is private (one column per thread); \code{cnt}, \code{rel}, \code{tot}, lock shared. Keep a state table: cnt, rel, ls C1, ls C2. Key writes \code{[C1, L9]} for ``reaches L9 and waits'' and \code{[C1, L9] [C1, work]} for ``passes''. Say ``waits'' in words. Exam typos line 1: \code{locSens =! locSense;} / \code{locSens != locSens;} = toggle locSense.\par
+\trap Stopping after barrier 1 (most bugs need the fast thread at barrier \textbf{2}). Sharing localSense. No explanation of why it never ends.\par
+\eg (F2 P5, key). Lines 2-4 lock/\code{cnt++}/unlock, 5 \code{if (cnt == tot) \{}, 8 \code{\} else \{}, 9 \code{while (rel != locSense)}, 10 \code{/* Wait */;}, 11 \code{\}}. Only difference: Impl 1: 6 \code{cnt = 0}, 7 \code{rel = locSense;}. Impl 2: 6 \code{rel = locSense;}, 7 \code{cnt = 0}. Window of Impl 2: \code{rel} set before \code{cnt} reset.\par
+\begin{minipage}[t]{\linewidth}
+\small
+\begin{tabularx}{\linewidth}{@{}X c c c c@{}}
+\toprule
+Events & cnt & rel & ls1 & ls2 \\
+\midrule
+\code{[C1: L1,L2,L3,L4,L5,L9]} C1 waits & 1 & 0 & 1 & 0 \\
+\code{[C2: L1,L2,L3,L4,L5,L6]} sets rel & 2 & 1 & 1 & 1 \\
+\code{[C1: L9] [C1: Work] [C1: L1,L2,L3,L4]} & 3 & 1 & 0 & 1 \\
+\code{[C1: L5] [C1: L9]} 3 $\neq$ 2, waits for rel = 0 & 3 & 1 & 0 & 1 \\
+\code{[C2: L7] [C2: Work] [C2: L1,..,L5] [C2: L9]} & 1 & 1 & 0 & 0 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par
+Answer: ``Now both are waiting at L9 forever.'' (cnt = 1 $\neq$ 2, only L6 changes rel.)\par
+Slide version (simple barrier, lines on sheet 1): \code{[S: L1-L5] [S: L9 reads 0] [F: L1-L7] [F: Work] [F: L1-L5]} (L2 resets release = 0) \code{[F: L9 waits] [S: L9 reads 0]} $\to$ both stuck.\par
+Impl 1 is \textbf{not} fully correct either (exam says correct; give the Impl 2 answer). Test at L5 is outside the lock: \code{[C1: L1-L4] [C2: L1-L4] [C1: L5] [C2: L5]} (both see 2) \code{[C1: L6,L7,Work,L1-L5,L9]} (cnt 1) \code{[C2: L6]} (cnt = 0, C1's arrival lost) \code{[C2: L7,Work,L1-L5,L9]} $\to$ both wait forever. Fix for both: test inside the lock.
+\end{problemtype}
+
+\begin{problemtype}{Lock code, atomic instructions, LL/SC traces}{slides}
+\look \code{ll}/\code{sc}/\code{exch} code, ``trace the registers'', ``final value'', ``two processors in the critical section'', ``label moved'', ``which version causes fewer invalidations''.\par
+\solve \begin{enumerate}
+\item Table per event: R2, R3, link (set/clear) per processor, memory.
+\item LL: R2 = mem, link set.
+\item SC: link set $\to$ store, R3 = 1, \textbf{clear the other processors' link} for that address; link clear $\to$ no store, R3 = 0.
+\item \code{beqz R3} taken = retry from the label (must re-execute LL and reload R3).
+\item Non-atomic lock (\code{while(lk==1); lk=1;}): both read 0 between the other's test and set $\to$ both enter. Fix: EXCH or LL/SC t\&s.
+\end{enumerate}
+\mind Only a successful atomic write (EXCH old value 0; SC returns 1 with R2 = 0) gives the lock. TTS and T\&S are both correct; TTS only sends fewer invalidations.\par
+\trap Thinking R3 still holds the stored value after SC. Retry label on \code{ll} instead of \code{mov}: after a fail R3 = 0, the next SC stores 0.\par
+\eg (atomic add, computed) mem = 7; P0 R4 = 1, P1 R4 = 4. Order \code{P0 ll, P0 add, P1 ll, P1 add, P0 sc, P1 sc}: P0 sc succeeds (mem 8, clears P1 link); P1 sc fails (R3 = 0); P1 retries: ll 8, add 12, sc $\to$ \textbf{12}. With plain LD/ST in that order: \textbf{11} (P0's +1 lost).
+\end{problemtype}
+
+\begin{problemtype}{Reordering under consistency models}{slides}
+\look ST/LD pairs on two processors, ``possible outcomes'', ``which reorder'', lock/unlock with data accesses, ``can S move before/after''.\par
+\solve \begin{enumerate}
+\item SC: list all interleavings that keep program order (or use the cycle test of PT1).
+\item Relaxed: add the outcome of the allowed reorder.
+\item Release consistency: check each move against the 3 rules (glance box).
+\end{enumerate}
+\mind A reorder is visible only to a 2nd processor.\par
+\eg P1 \code{ST 1->D; ST 1->F}, P2 \code{LD F; LD D}. In program order (F, D) = \textbf{(0,0), (0,1), (1,1)}. \textbf{(1,0)} only if P2 does \code{LD D} first: LD D (0), ST D, ST F, LD F (1). RC: reader \code{b\_local=y} moves \textbf{below} its unlock; writer \code{y=1} moves \textbf{above} its lock $\to$ reader can get (a, b) = (0, 1) inside ``critical sections''.
+\end{problemtype}
+\sect{Extra worked facts}
+\begin{itemize}
+\item Dekker test (derived): P0 \code{A=1; x=B}, P1 \code{B=1; y=A}. SC: (x, y) = (0,0) \textbf{impossible} (cycle); possible if loads pass stores.
+\item Slide-11 barrier (derived): both see \code{count==total} at L5; 2nd \code{count=0} erases an arrival $\to$ a thread leaves barrier 2 early.
+\item PT2 fixes (derived): test + reset + release inside the lock; reset \code{cnt} before setting \code{rel}; toggle a private sense, never reset \code{rel} on arrival.
+\item RC check (derived): \code{S1 lock; S2 t=x; S3 y=t+2; S4 unlock; S5 v=w; S6 z=9}: S2 before S1 No; S3 after S4 No; S5 before S4 Yes; S5 before S1 No; S6 before S4 Yes.
+\end{itemize}
+\end{multicols*}
+\end{document}

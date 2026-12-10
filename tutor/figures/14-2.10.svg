@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 390" width="680" role="img">
+<text class="tb" x="340" y="16">MESI, processor side: the processor of this cache accesses the block</text>
+<circle class="b" cx="110" cy="190" r="34"/>
+<text class="tb" x="110" y="184">I</text>
+<text class="tm ts" x="110" y="201">invalid</text>
+<circle class="b" cx="340" cy="80" r="34"/>
+<text class="tb" x="340" y="74">E</text>
+<text class="tm ts" x="340" y="91">exclusive</text>
+<circle class="b" cx="340" cy="300" r="34"/>
+<text class="tb" x="340" y="294">S</text>
+<text class="tm ts" x="340" y="311">shared</text>
+<circle class="b" cx="570" cy="190" r="34"/>
+<text class="tb" x="570" y="184">M</text>
+<text class="tm ts" x="570" y="201">modified</text>
+<line class="la" x1="140.673" y1="175.331" x2="307.523" y2="95.5324"/>
+<polygon class="hda" points="307.5,95.5 297.5,96.2 300.7,102.9"/>
+<line class="la" x1="140.673" y1="204.669" x2="307.523" y2="284.468"/>
+<polygon class="hda" points="307.5,284.5 300.7,277.1 297.5,283.8"/>
+<line class="la" x1="144" y1="190" x2="534" y2="190"/>
+<polygon class="hda" points="534.0,190.0 524.7,186.3 524.7,193.7"/>
+<line class="la" x1="370.673" y1="285.331" x2="537.523" y2="205.532"/>
+<polygon class="hda" points="537.5,205.5 527.5,206.2 530.7,212.9"/>
+<line class="lg" x1="370.673" y1="94.6695" x2="537.523" y2="174.468"/>
+<polygon class="hdg" points="537.5,174.5 530.7,167.1 527.5,173.8"/>
+<text class="tr ta ts" x="206" y="103.5">load miss, "Share" = 0:</text>
+<text class="tr ta ts" x="206" y="120.5">read request</text>
+<text class="tr ta ts" x="206" y="259.5">load miss, "Share" = 1:</text>
+<text class="tr ta ts" x="206" y="276.5">read request</text>
+<text class="ta ts" x="340" y="176">store miss: read-exclusive request</text>
+<text class="tl tg ts tb" x="474" y="103.5">store hit:</text>
+<text class="tl tg ts tb" x="474" y="120.5">NO bus request (silent)</text>
+<text class="tl ta ts" x="474" y="259.5">store hit:</text>
+<text class="tl ta ts" x="474" y="276.5">upgrade request</text>
+<text class="ts" x="340" y="352">No change of state and no bus request: a load hit in M, E or S, and a store hit in M.</text>
+<text class="tm ts" x="340" y="372">Blue: the cache sends a bus request (a bus broadcast). Green: no bus request.</text>
+</svg>

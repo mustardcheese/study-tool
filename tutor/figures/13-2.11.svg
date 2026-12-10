@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 326" width="680" role="img">
+<text class="tb" x="340" y="16">Issue slots of one 4-wide processor, 8 cycles, two threads (an example)</text>
+<text class="tb" x="128" y="46">Coarse multithreading</text>
+<text class="tm ts" x="128" y="64">change each few cycles</text>
+<rect class="h" x="40" y="160" width="20" height="20" rx="2"/>
+<rect class="h" x="40" y="138" width="20" height="20" rx="2"/>
+<rect class="h" x="40" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="40" y="94" width="20" height="20" rx="2"/>
+<rect class="h" x="62" y="160" width="20" height="20" rx="2"/>
+<rect class="n" x="62" y="138" width="20" height="20" rx="2"/>
+<rect class="n" x="62" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="62" y="94" width="20" height="20" rx="2"/>
+<rect class="h" x="84" y="160" width="20" height="20" rx="2"/>
+<rect class="h" x="84" y="138" width="20" height="20" rx="2"/>
+<rect class="n" x="84" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="84" y="94" width="20" height="20" rx="2"/>
+<rect class="h" x="106" y="160" width="20" height="20" rx="2"/>
+<rect class="h" x="106" y="138" width="20" height="20" rx="2"/>
+<rect class="h" x="106" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="106" y="94" width="20" height="20" rx="2"/>
+<rect class="g" x="128" y="160" width="20" height="20" rx="2"/>
+<rect class="g" x="128" y="138" width="20" height="20" rx="2"/>
+<rect class="g" x="128" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="128" y="94" width="20" height="20" rx="2"/>
+<rect class="g" x="150" y="160" width="20" height="20" rx="2"/>
+<rect class="n" x="150" y="138" width="20" height="20" rx="2"/>
+<rect class="n" x="150" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="150" y="94" width="20" height="20" rx="2"/>
+<rect class="g" x="172" y="160" width="20" height="20" rx="2"/>
+<rect class="g" x="172" y="138" width="20" height="20" rx="2"/>
+<rect class="n" x="172" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="172" y="94" width="20" height="20" rx="2"/>
+<rect class="g" x="194" y="160" width="20" height="20" rx="2"/>
+<rect class="g" x="194" y="138" width="20" height="20" rx="2"/>
+<rect class="g" x="194" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="194" y="94" width="20" height="20" rx="2"/>
+<line class="lm" x1="40" y1="196" x2="216" y2="196"/>
+<polygon class="hdm" points="216.0,196.0 206.7,192.3 206.7,199.7"/>
+<text class="tm ts" x="128" y="208">cycles</text>
+<text class="ts tb" x="128" y="232">18 of 32 slots used</text>
+<text class="tb" x="343" y="46">Fine multithreading</text>
+<text class="tm ts" x="343" y="64">change each cycle</text>
+<rect class="h" x="255" y="160" width="20" height="20" rx="2"/>
+<rect class="h" x="255" y="138" width="20" height="20" rx="2"/>
+<rect class="h" x="255" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="255" y="94" width="20" height="20" rx="2"/>
+<rect class="g" x="277" y="160" width="20" height="20" rx="2"/>
+<rect class="g" x="277" y="138" width="20" height="20" rx="2"/>
+<rect class="g" x="277" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="277" y="94" width="20" height="20" rx="2"/>
+<rect class="h" x="299" y="160" width="20" height="20" rx="2"/>
+<rect class="h" x="299" y="138" width="20" height="20" rx="2"/>
+<rect class="n" x="299" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="299" y="94" width="20" height="20" rx="2"/>
+<rect class="g" x="321" y="160" width="20" height="20" rx="2"/>
+<rect class="g" x="321" y="138" width="20" height="20" rx="2"/>
+<rect class="g" x="321" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="321" y="94" width="20" height="20" rx="2"/>
+<rect class="h" x="343" y="160" width="20" height="20" rx="2"/>
+<rect class="n" x="343" y="138" width="20" height="20" rx="2"/>
+<rect class="n" x="343" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="343" y="94" width="20" height="20" rx="2"/>
+<rect class="g" x="365" y="160" width="20" height="20" rx="2"/>
+<rect class="n" x="365" y="138" width="20" height="20" rx="2"/>
+<rect class="n" x="365" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="365" y="94" width="20" height="20" rx="2"/>
+<rect class="h" x="387" y="160" width="20" height="20" rx="2"/>
+<rect class="h" x="387" y="138" width="20" height="20" rx="2"/>
+<rect class="n" x="387" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="387" y="94" width="20" height="20" rx="2"/>
+<rect class="g" x="409" y="160" width="20" height="20" rx="2"/>
+<rect class="g" x="409" y="138" width="20" height="20" rx="2"/>
+<rect class="g" x="409" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="409" y="94" width="20" height="20" rx="2"/>
+<line class="lm" x1="255" y1="196" x2="431" y2="196"/>
+<polygon class="hdm" points="431.0,196.0 421.7,192.3 421.7,199.7"/>
+<text class="tm ts" x="343" y="208">cycles</text>
+<text class="ts tb" x="343" y="232">18 of 32 slots used</text>
+<text class="tb" x="558" y="46">SMT</text>
+<text class="tm ts" x="558" y="64">two threads in the same cycle</text>
+<rect class="h" x="470" y="160" width="20" height="20" rx="2"/>
+<rect class="h" x="470" y="138" width="20" height="20" rx="2"/>
+<rect class="h" x="470" y="116" width="20" height="20" rx="2"/>
+<rect class="g" x="470" y="94" width="20" height="20" rx="2"/>
+<rect class="h" x="492" y="160" width="20" height="20" rx="2"/>
+<rect class="g" x="492" y="138" width="20" height="20" rx="2"/>
+<rect class="g" x="492" y="116" width="20" height="20" rx="2"/>
+<rect class="g" x="492" y="94" width="20" height="20" rx="2"/>
+<rect class="h" x="514" y="160" width="20" height="20" rx="2"/>
+<rect class="h" x="514" y="138" width="20" height="20" rx="2"/>
+<rect class="g" x="514" y="116" width="20" height="20" rx="2"/>
+<rect class="n" x="514" y="94" width="20" height="20" rx="2"/>
+<rect class="h" x="536" y="160" width="20" height="20" rx="2"/>
+<rect class="h" x="536" y="138" width="20" height="20" rx="2"/>
+<rect class="h" x="536" y="116" width="20" height="20" rx="2"/>
+<rect class="g" x="536" y="94" width="20" height="20" rx="2"/>
+<rect class="h" x="558" y="160" width="20" height="20" rx="2"/>
+<rect class="g" x="558" y="138" width="20" height="20" rx="2"/>
+<rect class="g" x="558" y="116" width="20" height="20" rx="2"/>
+<rect class="g" x="558" y="94" width="20" height="20" rx="2"/>
+<rect class="h" x="580" y="160" width="20" height="20" rx="2"/>
+<rect class="h" x="580" y="138" width="20" height="20" rx="2"/>
+<rect class="h" x="580" y="116" width="20" height="20" rx="2"/>
+<rect class="g" x="580" y="94" width="20" height="20" rx="2"/>
+<rect class="h" x="602" y="160" width="20" height="20" rx="2"/>
+<rect class="h" x="602" y="138" width="20" height="20" rx="2"/>
+<rect class="g" x="602" y="116" width="20" height="20" rx="2"/>
+<rect class="g" x="602" y="94" width="20" height="20" rx="2"/>
+<rect class="h" x="624" y="160" width="20" height="20" rx="2"/>
+<rect class="g" x="624" y="138" width="20" height="20" rx="2"/>
+<rect class="g" x="624" y="116" width="20" height="20" rx="2"/>
+<rect class="g" x="624" y="94" width="20" height="20" rx="2"/>
+<line class="lm" x1="470" y1="196" x2="646" y2="196"/>
+<polygon class="hdm" points="646.0,196.0 636.7,192.3 636.7,199.7"/>
+<text class="tm ts" x="558" y="208">cycles</text>
+<text class="ts tb" x="558" y="232">31 of 32 slots used</text>
+<rect class="h" x="190" y="262" width="16" height="16" rx="2"/>
+<text class="tl ts" x="212" y="270">thread A</text>
+<rect class="g" x="300" y="262" width="16" height="16" rx="2"/>
+<text class="tl ts" x="322" y="270">thread B</text>
+<rect class="n" x="410" y="262" width="16" height="16" rx="2"/>
+<text class="tl ts" x="432" y="270">empty slot</text>
+<text class="tm ts" x="340" y="304">Coarse and fine: one thread in a cycle, so its empty slots stay empty. SMT fills them from the other thread.</text>
+</svg>

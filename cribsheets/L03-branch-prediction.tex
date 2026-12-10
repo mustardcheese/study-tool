@@ -1,0 +1,311 @@
+\input{cribsheet}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{document}
+\sheettitle{03}{Branch Prediction (1/2): predictors and reference}{Weight: medium \textbar{} Seen: MT P3}
+\begin{glancebox}
+\begin{multicols}{3}
+\gl{Predict:}{\textbf{direction} + \textbf{target}. Cond. branch: direction hard. Indirect jump / return: always T, target hard. Direct jump / call: both easy.}
+\gl{Cost:}{branch $\approx$ 20\% of instructions. Resolved in stage $B$ $\to$ $B-1$ cycles lost per mispredict.}
+\gl{1-bit:}{predict last outcome. Mispredicts = number of outcome changes (one N in a T-run $\to$ 2 misses).}
+\gl{2bC:}{states 0,1 $\to$ N; 2,3 $\to$ T. T: +1 (max 3). N: $-$1 (min 0). One anomaly $\to$ 1 miss.}
+\gl{Local history, $k$ bits:}{$2^k$ 2bC per branch. Last $k$ outcomes of THIS branch select 1 counter $\to$ predict $\to$ update \textbf{that counter only} $\to$ shift outcome in (newest bit right). $k$ is enough iff each $k$-history is always followed by the same outcome.}
+\gl{``2nd occurrence'':}{run occurrence 1 to train, keep ALL state (counters + history), count only in occurrence 2. Start = 0 / history 0 if not given.}
+\gl{Global history:}{last outcomes of ALL branches.}
+\gl{Tournament:}{meta-counter MSB 0 $\to$ Pred0, 1 $\to$ Pred1. Only Pred1 right: +1. Only Pred0 right: $-$1. Both right / both wrong: no change.}
+\gl{Useful insts fetched}{$= (\text{insts per branch}) / m$; halve $m$ $\to$ double.}
+\gl{BTB:}{read in IF with PC only; hit $\to$ ``is a branch'', next PC = predicted target.}
+\gl{RAS:}{call pushes PC+4, return pops.}
+\gl{\code{CMOV R1,R2,R3}:}{\code{R1 = R3 ? R2 : R1}. Predicate false $\to$ instruction is a NOP, no exception.}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols*}{3}
+\sect{Predictor comparison}
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+Predictor & Good for & Weak point \\
+\midrule
+Always N / T & trivial & 30--40 / 60--70\% acc. \\
+BTFNT & loops & target unknown until decode \\
+1-bit ($2^K$ entries) & stable branches & 2 misses / anomaly \\
+2bC & rare anomaly & 1 miss / anomaly; (NT)* $\le$ 50\% \\
+Local / global hist. & patterns / correlation & enough bits + training \\
+Tournament & best of 2 per branch & more hardware \\
+\bottomrule
+\end{tabularx}
+\par
+\textbf{Static} = fixed rule or compiler hint (\code{BEQL} = branch if equal likely); BTFNT = backward T, forward N (backward branch = loop). \textbf{Dynamic} = hardware, history-based. $K$ = PC bits that index the table.\par
+PC-indexed table $\to$ read before the instruction is fetched.
+
+\sect{Slide example loop (T3)}
+\code{for(i<100000)} @DC08: T\ldots TN; \code{if(i\%10==0)} @DC44: (T$^9$N)*; \code{if(i\&1)} @DC50: (TN)*.\par
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+Branch & 1-bit & 2bC \\
+\midrule
+DC08 & 99.998\% (2/100,000 miss) & 99.999\% \\
+DC44 & 80.0\% (2/10) & 90\% \\
+DC50 & 0.0\% (2/2) & $\le$ 50\% \\
+\bottomrule
+\end{tabularx}
+\par
+2bC warm-up from 0: 2 branches before predicting T.
+
+\sect{Global correlation: why it exists (T3)}
+Opposite conditions (\code{p is parent} / \code{p is a child}); same test twice (NULL check before and inside call); partial: cond1 then cond1 \&\& cond2 (cond1 false $\to$ 2nd false); multiple: cond1, cond2, then cond1 $\oplus$ cond2 (fully determined). Global history length limits branches tracked.
+
+\sect{Real predictors (T3)}
+\textbf{Alpha 21264:} hybrid, local + global + meta. Local history table 1,024 $\times$ 10 $\to$ local prediction 1,024 $\times$ 3; global 4,096 $\times$ 2; choice 4,096 $\times$ 2; path history indexes global and choice.\par
+\textbf{Pentium-M:} bimodal, local, global; tag-based selection (L\_hit overrides bimodal, G\_hit overrides that). Loop predictor (Count, Limit, Prediction) for (T$^k$N)*. Indirect target predictor uses IP + global history (vtables).\par
+Common combos: global + local; 2bC + gshare; short + long history. Meta = table of 2-/3-bit counters.
+
+\columnbreak
+\sect{Typical numbers (T3)}
+SPEC89 2bC mispredict 0--18\% (eqntott 18\% worst; most 5--12\%). Size curve: local 2-bit $\approx$ 7\%, correlating $\approx$ 4\%, tournament $\approx$ 3\%. 4-wide fetch $\to$ about one branch per cycle.
+
+\sect{Target prediction: why BTB, RAS}
+\textbf{BTB:} IF needs next PC every cycle; indirect target known only after EX; easy target known in ID (still $\ge$ 1 cycle late) $\to$ predict from branch PC alone; direction can be a separate table. \textbf{RAS:} returns have many call sites (BTB fails); return = address after the last unreturned call; small RAS is accurate: $\approx$ 0\% miss at 8 entries for most programs (li: $\approx$ 6\% at 8, $\approx$ 3\% at 16).
+
+\begin{problemtype}{BTB / RAS target prediction}{slides}
+\look call sites, returns, ``BTB predicts the last target'', RAS size.\par
+\solve \begin{enumerate}
+\item BTB (IF, PC only): no match $\to$ not a branch, fetch PC+4; match $\to$ stored target.
+\item RAS: CALL at $A$ pushes $A+4$; RET pops = prediction.
+\item Compare with actual target.
+\end{enumerate}
+\mind (Assumed, not on slides.) BTB keeps the last target. Full RAS loses its oldest entry.\par
+\trap BTB read after decode. Return target = call address (it is $A+4$).\par
+\eg (computed) \code{f} called alternately from 0x1000 and 0x2000 (4-B insts). BTB (keeps last target): every return predicts the other site $\to$ \textbf{all wrong} (1st: BTB miss $\to$ treated as not a branch). RAS: \textbf{all right} (0x1004, 0x2004).
+\end{problemtype}
+
+\sect{Predication}
+Short if-then-else $\to$ do both sides, keep wanted result. \textbf{CMOV:} 3 source regs (register file harder). \textbf{Full predication:} every instruction predicated, separate predicate registers + set instructions, extra bits per instruction, 4 operands (2 src, 1 pred, 1 dst), ISA change (Itanium, TriMedia, SHARC; not x86).\par
+\begin{tabularx}{\linewidth}{@{}Y Y@{}}
+\toprule
+Benefits (if-conversion) & Downsides \\
+\midrule
+hard control dependence $\to$ data dependence & guaranteed resource waste \\
+no misprediction cost (power + perf.) & only small sequences \\
+scheduling flexibility, compiler opts & useful only if condition computed early (\code{p->next == NULL} miss: control stall $\to$ data stall) \\
+ & ISA must support it \\
+\bottomrule
+\end{tabularx}
+\par
+\textbf{Predict or predicate?} ISA support; branch cost (pipeline depth, superscalar width); perf. vs. power; branchiness and predictability of code. Pentium/Core predict, SHARC predicates, Itanium both.\par
+Random branch (\code{random()\&1}): no predictor $>$ 60\%; want $>$ 90\%.
+
+\begin{problemtype}{If-conversion (CMOV / full predication)}{slides}
+\look if-then-else in branch code; ``convert to CMOV'' / ``predicated code''; count executed instructions.\par
+\solve \begin{enumerate}
+\item Find condition of each side: \code{BEQZ R1, else} $\to$ fall-through (then) side runs when R1 $\ne$ 0; else side when R1 = 0.
+\item CMOV: compute each new value into a free register; \code{CMOV Rd, Rtmp, R1} (moves if R1 $\ne$ 0) for then side, \code{CMOVN} (moves if R1 = 0; assumed, not defined on the slide) for else side.
+\item Full: \code{CMP.EQZ P1, P2, R1} $\to$ P1 = (R1 == 0), P2 = (R1 $\ne$ 0); guard then side with P2, else side with P1.
+\item Count: branch-free code executes all instructions every time.
+\end{enumerate}
+\mind One CMOV per changed value, extra registers. Predicated-false instruction = NOP, raises no exception (DBZ, NULL, page fault).\par
+\trap Copying the guards of the slide (it puts P1 on the then side; inconsistent with its own branch code). Derive guards from predicate definitions.\par
+\vspace{2pt}\begin{minipage}[t]{\linewidth}
+\eg \code{if(cond) a++; else b++;} (R1 = cond, a = R2, b = R3).\par
+\small
+\begin{tabularx}{\linewidth}{@{}l X c@{}}
+\toprule
+Version & Code & Exec. \\
+\midrule
+Branch & \code{BEQZ R1,else; ADDI R2,R2,1; B end; else: ADDI R3,R3,1} & 3 / 2 \\
+CMOV & \code{ADDI R4,R2,1; ADDI R5,R3,1; CMOV R2,R4,R1; CMOVN R3,R5,R1} & 4 / 4 \\
+Full pred. & \code{CMP.EQZ P1,P2,R1; (P2) ADDI R2,R2,1; (P1) ADDI R3,R3,1} & 3 / 3 \\
+\bottomrule
+\end{tabularx}
+Exec. = executed insts (R1$\ne$0 / R1=0).
+\end{minipage}
+\end{problemtype}
+\begin{problemtype}{Cost of mispredictions}{slides}
+\look branch frequency, misprediction rate $m$, resolve stage $B$.\par
+\solve \begin{enumerate}
+\item Penalty per mispredict $= B - 1$ cycles.
+\item Useful insts in flight $= n \sum_{i\ge0} (1-m)^i = n/m$, with $n$ = insts per branch (1 in 5 $\to$ $n = 5$).
+\item (derived) $CPI = CPI_{base} + f_{br} \cdot m \cdot (B-1)$.
+\end{enumerate}
+\mind 98\% $\to$ 99\% accuracy = misprediction rate 2\% $\to$ 1\% = half the mispredictions.\par
+\trap Using accuracy instead of $m$. Penalty $B$ instead of $B-1$.\par
+\eg $n = 5$, $m = 0.5$: $5(1 + \tfrac12 + \tfrac14 + \ldots) = $ \textbf{10}; $m = 0.25$: \textbf{20}. $n = 4$, $m = 0.1$: \textbf{40}. (derived) $f = 0.2$, $m = 0.05$, $B = 12$: $CPI = 1 + 0.2 \cdot 0.05 \cdot 11 = $ \textbf{1.11}.
+\end{problemtype}
+\end{multicols*}
+
+\newpage
+\sheettitle{03}{Branch Prediction (2/2): problem types}{Weight: medium \textbar{} Seen: MT P3}
+\begin{glancebox}[HOW TO SOLVE]
+\begin{multicols}{3}
+\gl{Trace table:}{rows = state before $|$ prediction $|$ outcome $|$ miss?. Run occ. 1 only to train; keep the end state. Run occ. 2 from it; count misses there only.}
+\gl{1-bit:}{predict previous outcome (1st of occ. 2 = last of occ. 1).}
+\gl{2bC:}{$\ge$ 2 $\to$ T; T +1 (max 3), N $-$1 (min 0). State 2 = T.}
+\gl{Local update:}{history selects $c_h$ $\to$ predict $\to$ update $c_h$ only $\to$ shift outcome into history (select first, shift after).}
+\gl{Carry-over:}{history also carries over from occ. 1. Occ. 2 is often NOT steady state: trace it, do not guess.}
+\gl{Rate:}{misses / pattern length. Count or rate asked? Write both.}
+\gl{Read a history entry:}{counters listed for 000 $\ldots$ 111 (index = history as binary, T = 1, oldest bit left). Counter $\ge$ 2 $\to$ next = 1 (T), else 0 (N). Append predicted bit, slide window, repeat until it cycles.}
+\gl{History length:}{list each $k$-bit window of the cyclic pattern and its next outcome; smallest $k$ with no conflicting window.}
+\gl{Tournament:}{meta 0,1 $\to$ use Pred0; 2,3 $\to$ Pred1 (MSB). Compare EACH predictor with the outcome: only P1 right $\to$ +1; only P0 right $\to$ $-$1; else no change; saturate 0..3. Independent of the final result.}
+\gl{Cost:}{penalty $= B-1$ per mispredict. Use $m$, not accuracy. Useful insts $= n/m$.}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols*}{3}
+\begin{problemtype}{Branch predictor trace on a repeating pattern (T03.1)}{MT P3a-c}
+\look repeating T/N pattern; predictor kind; start state (``all 0''); ``in the second occurrence''; \textbf{count} or \textbf{rate}?\par
+\solve \begin{enumerate}
+\item Rows: state before $|$ prediction $|$ outcome $|$ miss?
+\item Run occ. 1 only to train; keep end state.
+\item Run occ. 2 from it; count misses there only.
+\item 1-bit: predict previous outcome (1st of occ. 2 = last of occ. 1).
+\item 2bC: $\ge$ 2 $\to$ T; T +1 (max 3), N $-$1 (min 0).
+\item Local: history selects $c_h$ $\to$ predict $\to$ update $c_h$ only $\to$ shift outcome into history.
+\item Rate = misses / pattern length.
+\end{enumerate}
+\mind History also carries over from occ. 1. Occ. 2 is often NOT steady state: trace it, do not guess.\par
+\trap Restarting occ. 2 at state 0. Updating the unused counter. Shifting history before selecting. State 2 = T (not N). Giving a count when a rate is asked (or the reverse); write both.\par
+\eg MT P3 (key; script-checked), pattern N T N T T N T T.\par
+\textbf{a) 1-bit:} occ. 1 ends T. Predict T N T N T T N T vs. N T N T T N T T $\to$ \textbf{6 mispredictions}.\par
+\textbf{b) 2bC:} occ. 1: $0\to0\to1\to0\to1\to2\to1\to2\to3$. Occ. 2 starts at 3, states stay 2--3, always predicts T $\to$ misses the 3 N $\to$ \textbf{3/8 = 37.5\%} (key writes ``3 mispreds'').\par
+\textbf{c) Local, 1 bit,} $c_0$ (after N), $c_1$ (after T): occ. 1 ends hist = T, $c_0 = 3$, $c_1 = 1$. Occ. 2: $c_0$ always predicts T, always right. $c_1$ sees N,N,T,N,T (values 1,0,0,1,0 $\to$ always predicts N) $\to$ misses outcomes 5 and 8 $\to$ \textbf{2/8 = 25\%} (key ``2 mispreds'').\par
+Full step-by-step tables: column 3.
+\end{problemtype}
+
+\begin{problemtype}{Read a local-history entry / choose history length}{slides}
+\look entry with history + $2^k$ counters, ``what pattern has it learned?''; ``how many history bits for (pattern)*?''\par
+\solve \begin{enumerate}
+\item Counters are listed for histories 000 $\ldots$ 111 (index = history as binary, T = 1, oldest bit left).
+\item Counter $\ge$ 2 $\to$ next = 1 (T), else 0 (N).
+\item Start from the current history, append the predicted bit, slide the window, repeat until it cycles.
+\item History length: list each $k$-bit window of the cyclic pattern and its next outcome; smallest $k$ with no conflicting window.
+\end{enumerate}
+\mind Counters of histories that never occur are irrelevant.\par
+\trap Reading the history right-to-left. Forgetting the pattern wraps (window crosses occurrence boundary).\par
+\eg hist 001, counters (000 $\ldots$ 111) = 1,3,1,0,3,2,0,2 $\to$ 001$\to$1, 011$\to$0, 110$\to$0, 100$\to$1 $\to$ \textbf{(0011)*}. (TTNTN)*: $k=3$ fails (TNT $\to$ T and TNT $\to$ N); \textbf{$k = 4$} works (16 counters, 5 used; script: 0 misses after training). (T$^3$N)*: \textbf{$k = 3$}.
+\end{problemtype}
+
+\begin{problemtype}{Tournament (meta-predictor) trace}{slides}
+\look Pred0 / Pred1 predictions per branch, outcomes, meta-counter start.\par
+\solve \begin{enumerate}
+\item Meta (2-bit) 0,1 $\to$ use Pred0; 2,3 $\to$ Pred1 (MSB).
+\item Final prediction = selected predictor's.
+\item Compare EACH predictor with outcome: only P1 right $\to$ +1; only P0 right $\to$ $-$1; else no change; saturate 0..3.
+\end{enumerate}
+\mind Meta update does not depend on which one was selected or on the final result. (Assumption, not on slides: Pred0 and Pred1 both train on every branch.)\par
+\trap Updating meta only when the final prediction misses. Changing meta when both are wrong.\par
+\begin{minipage}[t]{\linewidth}
+\eg (computed) meta = 1.\par
+\small
+\begin{tabular}{@{}c c c l l c@{}}
+\toprule
+(P0,P1,out) & Meta & Use & Final & Miss? & New meta \\
+\midrule
+(T,N,N) & 1 & P0 & T & miss & 2 \\
+(N,T,T) & 2 & P1 & T & ok & 3 \\
+(T,N,T) & 3 & P1 & N & miss & 2 \\
+(T,T,N) & 2 & P1 & T & miss & 2 (both wrong) \\
+\bottomrule
+\end{tabular}\par
+\normalsize\textbf{3 misses of 4.}
+\end{minipage}
+\end{problemtype}
+
+\sect{2bC and 1-bit state table (s11)}
+\begin{minipage}[t]{\linewidth}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l cccc l@{}}
+\toprule
+2bC state & 0 & 1 & 2 & 3 & \\
+\midrule
+Predict & N & N & T & T & \\
+After T & 1 & 2 & 3 & 3 & (+1, max 3) \\
+After N & 0 & 0 & 1 & 2 & ($-$1, min 0) \\
+\bottomrule
+\end{tabular}\par\vspace{3pt}
+1-bit: state = last outcome (0 $\to$ N, 1 $\to$ T).\strut
+\end{minipage}
+
+\sect{MT P3 full traces (script-checked; X = miss)}
+\begin{minipage}[t]{\linewidth}
+\small\setlength{\tabcolsep}{3pt}
+\textbf{a) 1-bit, occ.\ 2.} Occ.\ 1 ends T (start state has no effect). Bit after = outcome.\par
+\begin{tabular}{@{}l *{8}{c} r@{}}
+\toprule
+Outcome & N & T & N & T & T & N & T & T & \\
+Bit before & 1 & 0 & 1 & 0 & 1 & 1 & 0 & 1 & \\
+Predict & T & N & T & N & T & T & N & T & \\
+Miss? & X & X & X & X & & X & X & & \textbf{6} \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+\begin{minipage}[t]{\linewidth}
+\small\setlength{\tabcolsep}{3pt}
+\textbf{b) 2bC, start 0.}\par
+\begin{tabular}{@{}l *{8}{c} r@{}}
+\toprule
+Outcome & N & T & N & T & T & N & T & T & \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Occ.\ 1 (train only)}} \\
+Before & 0 & 0 & 1 & 0 & 1 & 2 & 1 & 2 & \\
+Predict & N & N & N & N & N & T & N & T & \\
+Miss? & & X & & X & X & X & X & & (5) \\
+After & 0 & 1 & 0 & 1 & 2 & 1 & 2 & 3 & \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Occ.\ 2 (count)}} \\
+Before & 3 & 2 & 3 & 2 & 3 & 3 & 2 & 3 & \\
+Predict & T & T & T & T & T & T & T & T & \\
+Miss? & X & & X & & & X & & & \textbf{3/8} \\
+After & 2 & 3 & 2 & 3 & 3 & 2 & 3 & 3 & \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+\begin{minipage}[t]{\linewidth}
+\small\setlength{\tabcolsep}{2pt}
+\textbf{c) Local, 1-bit history $h$, counters $c_0$, $c_1$, all start 0.} $c_h$ = the counter that $h$ selects.\par
+\begin{tabular}{@{}l *{8}{c} r@{}}
+\toprule
+Outcome & N & T & N & T & T & N & T & T & \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Occ.\ 1 (train only)}} \\
+$h$ & 0 & 0 & 1 & 0 & 1 & 1 & 0 & 1 & \\
+$c_h$ before & 0 & 0 & 0 & 1 & 0 & 1 & 2 & 0 & \\
+Predict & N & N & N & N & N & N & T & N & \\
+Miss? & & X & & X & X & & & X & (4) \\
+$c_0,c_1$ after & 0,0 & 1,0 & 1,0 & 2,0 & 2,1 & 2,0 & 3,0 & 3,1 & \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Occ.\ 2 (count)}} \\
+$h$ & 1 & 0 & 1 & 0 & 1 & 1 & 0 & 1 & \\
+$c_h$ before & 1 & 3 & 0 & 3 & 0 & 1 & 3 & 0 & \\
+Predict & N & T & N & T & N & N & T & N & \\
+Miss? & & & & & X & & & X & \textbf{2/8} \\
+$c_0,c_1$ after & 3,0 & 3,0 & 3,0 & 3,0 & 3,1 & 3,0 & 3,0 & 3,1 & \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+\sect{Variation: (TTNN)*, all start 0 (script-checked)}
+\begin{minipage}[t]{\linewidth}
+\small\setlength{\tabcolsep}{1.8pt}
+2bC vs.\ local with 2 history bits (4 counters $c_{00}..c_{11}$; $h$ = last 2 outcomes, oldest left, T = 1).\par
+\begin{tabular}{@{}l cccc|cccc|cccc@{}}
+\toprule
+Occ. & \multicolumn{4}{c|}{1} & \multicolumn{4}{c|}{2} & \multicolumn{4}{c}{3} \\
+Outcome & T & T & N & N & T & T & N & N & T & T & N & N \\
+\midrule
+2bC before & 0 & 1 & 2 & 1 & 0 & 1 & 2 & 1 & 0 & 1 & 2 & 1 \\
+2bC predict & N & N & T & N & N & N & T & N & N & N & T & N \\
+2bC miss? & X & X & X & & X & X & X & & X & X & X & \\
+\midrule
+$h$ & 00 & 01 & 11 & 10 & 00 & 01 & 11 & 10 & 00 & 01 & 11 & 10 \\
+$c_h$ before & 0 & 0 & 0 & 0 & 1 & 1 & 0 & 0 & 2 & 2 & 0 & 0 \\
+Predict & N & N & N & N & N & N & N & N & T & T & N & N \\
+Miss? & X & X & & & X & X & & & & & & \\
+$c_h$ after & 1 & 1 & 0 & 0 & 2 & 2 & 0 & 0 & 3 & 3 & 0 & 0 \\
+\bottomrule
+\end{tabular}\par
+2bC: \textbf{3/4 = 75\%} in every occurrence (worse than always-T). Local: occ.\ 1: 2, occ.\ 2: \textbf{2/4 = 50\%}, occ.\ 3: \textbf{0}. Each T-history needs 2 T updates ($0\to1\to2$) before it predicts T, so occ.\ 2 is not yet steady state. 1 history bit is not enough here (T $\to$ T and T $\to$ N).
+\end{minipage}
+
+\end{multicols*}
+\end{document}

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 300" width="680" role="img">
+<text class="tb" x="340" y="16">Translation of one address (32-bit addresses, 4 KB pages)</text>
+<text class="tr ts" x="120" y="51.5">virtual address</text>
+<text class="tr ts" x="120" y="68.5">0xFC51908B</text>
+<rect class="h" x="140" y="42" width="280" height="36" rx="4"/>
+<text class="tb" x="280" y="60">VPN = 0xFC519</text>
+<rect class="y" x="420" y="42" width="160" height="36" rx="4"/>
+<text class="tb" x="500" y="60">offset = 0x08B</text>
+<text class="tr ts" x="120" y="241.5">physical address</text>
+<text class="tr ts" x="120" y="258.5">0x0015208B</text>
+<rect class="g" x="140" y="232" width="280" height="36" rx="4"/>
+<text class="tb" x="280" y="250">PPN = 0x00152</text>
+<rect class="y" x="420" y="232" width="160" height="36" rx="4"/>
+<text class="tb" x="500" y="250">offset = 0x08B</text>
+<text class="tm ts" x="214" y="110">page table</text>
+<rect class="b" x="150" y="122" width="130" height="26" rx="4"/>
+<text class="" x="215" y="135">…</text>
+<rect class="b" x="280" y="122" width="130" height="26" rx="4"/>
+<text class="" x="345" y="135">…</text>
+<rect class="h" x="150" y="148" width="130" height="26" rx="4"/>
+<text class="tc" x="215" y="161">VPN 0xFC519</text>
+<rect class="g" x="280" y="148" width="130" height="26" rx="4"/>
+<text class="tc" x="345" y="161">PPN 0x00152</text>
+<rect class="b" x="150" y="174" width="130" height="26" rx="4"/>
+<text class="" x="215" y="187">…</text>
+<rect class="b" x="280" y="174" width="130" height="26" rx="4"/>
+<text class="" x="345" y="187">…</text>
+<polyline class="la" points="180,78 180,100 130,100 130,161 146,161"/>
+<polygon class="hda" points="150.0,161.0 140.7,157.3 140.7,164.7"/>
+<text class="tr ta ts" x="126" y="119.5">1  the VPN selects</text>
+<text class="tr ta ts" x="126" y="136.5">the entry</text>
+<polyline class="lg" points="410,161 440,161 440,210 300,210 300,228"/>
+<polygon class="hdg" points="300.0,232.0 303.7,222.7 296.3,222.7"/>
+<text class="tl tg ts" x="448" y="177.5">2  the entry</text>
+<text class="tl tg ts" x="448" y="194.5">gives the PPN</text>
+<line class="l d" x1="540" y1="78" x2="540" y2="230"/>
+<polygon class="hd" points="540.0,230.0 543.7,220.7 536.3,220.7"/>
+<text class="tl ts" x="548" y="141.5">3  the offset</text>
+<text class="tl ts" x="548" y="158.5">does not change</text>
+<text class="tm ts" x="340" y="284">With 4 KB pages the offset is 12 bits: the last 3 hex digits stay the same.</text>
+</svg>

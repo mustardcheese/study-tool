@@ -1,0 +1,29 @@
+{
+ "limit": "Stop on Thursday at 23:00 and sleep. Stop on Friday at 13:30.",
+ "windows": [["2026-12-10T13:30", "2026-12-10T18:30"], ["2026-12-10T19:30", "2026-12-10T23:00"], ["2026-12-11T08:00", "2026-12-11T13:30"]],
+ "blocks": [
+  {"title": "1. Cache coherence (MESI)", "note": "25 of 100 points in Sample Final 2. Tables first, then the shortest sequences.",
+   "items": ["14:B1", "14:B2", "14:B3"]},
+  {"title": "2. Synchronization", "note": "Interleavings, barriers, locks. In both sample finals.",
+   "items": ["15:B1", "15:B2", "15:B4", "15:B5"]},
+  {"title": "3. Exam: Sample Final 2", "note": "The first full exam. Its errors tell you which of the next blocks need the most care.",
+   "items": ["x:sf2"]},
+  {"title": "4. Storage and RAID", "note": "In both sample finals: disk geometry, disk timing, RAID capacity, RAID recovery.",
+   "items": ["12:B1", "12:B3", "12:B4"]},
+  {"title": "5. Caches and compiler ILP", "note": "Do these again with more care if Sample Final 2 problems 1 to 3 lost points.",
+   "items": ["10:B3", "10:B5", "08:B1"]},
+  {"title": "6. Crib sheet: revision 1", "note": "",
+   "items": ["t:20:Open the **Error log** tab. Copy the list **Crib sheet notes** into Claude Code and ask for a revision of the crib sheet. Read each changed part one time."]},
+  {"title": "7. Tomasulo and ROB", "note": "In Sample Final 1 and in the Sample Midterm.",
+   "items": ["05:B2", "05:B5", "06:B1"]},
+  {"title": "8. Exam: Sample Final 1", "note": "The second full exam. It has 50 points.",
+   "items": ["x:sf1"]},
+  {"title": "9. More drills (optional)", "opt": true, "note": "Optional. Do the topics where you lost points first.",
+   "items": ["15:B6", "12:B5", "10:B1", "10:B4", "08:B2", "05:B3", "06:B3", "09:B5", "11:B1", "13:B1", "16:B1", "01:B2", "03:B1"]},
+  {"title": "10. More exams (optional)", "opt": true, "note": "Optional. The Sample Midterm is from the instructor. The other exams are from Claude.",
+   "items": ["x:sm", "x:pfA", "x:pfB", "x:pfC", "x:pmA"]},
+  {"title": "11. Last block", "note": "Start this block on Friday at 12:30 at the latest. Go here directly if the time is short.",
+   "items": ["t:30:Open the **Error log** tab. Do each problem with lost points again on a blank page, with your crib sheet. Do not look at the solution first.",
+             "t:20:Copy the list **Crib sheet notes** into Claude Code for the last revision. Print the crib sheet. Then stop: eat, and do no new problems before the exam."]}
+ ]
+}

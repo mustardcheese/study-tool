@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 338" width="680" role="img">
+<text class="tb" x="340" y="16">Which address does the cache use? The path of a load that hits</text>
+<line class="lm" x1="170" y1="310" x2="650" y2="310"/>
+<polygon class="hdm" points="650.0,310.0 640.7,306.3 640.7,313.7"/>
+<text class="tm ts" x="410" y="322">time</text>
+<text class="tl tb" x="20" y="68">PIPT</text>
+<text class="tl tm ts" x="20" y="87.5">TLB, then cache:</text>
+<text class="tl tm ts" x="20" y="104.5">in series, slowest</text>
+<text class="tl tb" x="20" y="158">VIVT</text>
+<text class="tl tm ts" x="20" y="177.5">no TLB on a hit: fastest,</text>
+<text class="tl tm ts" x="20" y="194.5">but flush and aliasing</text>
+<text class="tl tb" x="20" y="248">VIPT</text>
+<text class="tl tm ts" x="20" y="276">TLB and cache overlap</text>
+<rect class="y" x="180" y="50" width="130" height="36" rx="4"/>
+<text class="" x="245" y="68">TLB: VPN → PPN</text>
+<rect class="g" x="310" y="50" width="150" height="36" rx="4"/>
+<text class="ts" x="385" y="59.5">read the set</text>
+<text class="ts" x="385" y="76.5">(physical index)</text>
+<rect class="h" x="460" y="50" width="110" height="36" rx="4"/>
+<text class="ts" x="515" y="59.5">compare</text>
+<text class="ts" x="515" y="76.5">physical tag</text>
+<rect class="g" x="180" y="140" width="150" height="36" rx="4"/>
+<text class="ts" x="255" y="149.5">read the set</text>
+<text class="ts" x="255" y="166.5">(virtual index)</text>
+<rect class="h" x="330" y="140" width="110" height="36" rx="4"/>
+<text class="ts" x="385" y="149.5">compare</text>
+<text class="ts" x="385" y="166.5">virtual tag</text>
+<rect class="y" x="180" y="222" width="130" height="30" rx="4"/>
+<text class="" x="245" y="237">TLB: VPN → PPN</text>
+<rect class="g" x="180" y="254" width="150" height="36" rx="4"/>
+<text class="ts" x="255" y="263.5">read the set</text>
+<text class="ts" x="255" y="280.5">(virtual index)</text>
+<rect class="h" x="330" y="238" width="110" height="36" rx="4"/>
+<text class="ts" x="385" y="247.5">compare</text>
+<text class="ts" x="385" y="264.5">physical tag</text>
+<line class="la d" x1="570" y1="42" x2="570" y2="94"/>
+<text class="tl ta ts" x="578" y="68">data ready</text>
+<line class="la d" x1="440" y1="132" x2="440" y2="184"/>
+<text class="tl ta ts" x="448" y="158">data ready</text>
+<line class="la d" x1="440" y1="230" x2="440" y2="282"/>
+<text class="tl ta ts" x="448" y="256">data ready</text>
+</svg>

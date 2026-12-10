@@ -1,0 +1,132 @@
+\input{cribsheet}
+\begin{document}
+\sheettitle{13}{Multiprocessing}{Weight: low \textbar{} Seen: no sample exam problem}
+\begin{glancebox}
+\begin{multicols}{3}
+\gl{Flynn:}{I $\times$ D streams. SISD = uniprocessor. SIMD = one instr, many data, lockstep (vector, MMX). MISD = rare (stream proc.). MIMD = own instrs + own data (multi-core).}
+\gl{Amdahl:}{$\text{Speedup} = 1/\big((1-F) + F/S\big)$. $F$ = parallel fraction of the \textbf{1-processor time}; $S$ = \#processors. Max ($S\to\infty$) $= 1/(1-F)$.}
+\gl{Remote accesses:}{$\text{CPI} = \text{CPI}_{base} + \text{RemoteRate} \times \text{RemoteCost}$; cost (cycles) $=$ latency (ns) / cycle time (ns).}
+\gl{SMP}{= centralized = UMA (similar latencies; memory bandwidth bottleneck; 2-8 CPUs).}
+\gl{DSM}{= NUMA (one address space; local faster than remote).}
+\gl{Message passing}{= cluster (local memory only; explicit SEND/RECEIVE; MPI).}
+\columnbreak\gl{Multithreading:}{Coarse = switch every few cycles. Fine = every cycle. \textbf{SMT} = several threads in the \textbf{same cycle} (Hyperthreading).}
+\gl{N-way SMT replicates:}{PCs/fetch, ARFs, RATs, virtual memory spaces (thread-aware TLB). \textbf{Shared:} RS, exec units, bypass, ROB, PRF.}
+\gl{Cost:}{SMT $\sim$1x HW; CMP (2 cores) 2x HW.}
+\gl{SMT can hurt:}{cache thrashing (two threads' data do not fit).}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols*}{3}
+\begin{problemtype}{Parallel Amdahl speedup}{slides}
+\look ``fraction parallelizable'', number of processors / ``speedup of parallel part'', ``maximum speedup'', ``what $F$ gives speedup $X$''.\par
+\solve
+\begin{enumerate}
+\item $F$ = parallel fraction of old (1-CPU) time; $S$ = \#processors (or given speedup of that part).
+\item $\text{Speedup} = 1/((1-F)+F/S)$.
+\item Max speedup $= 1/(1-F)$ ($S\to\infty$).
+\item Needed $F$ for target $X$ on $S$ CPUs: $(1-F)+F/S = 1/X \Rightarrow F = \dfrac{1-1/X}{1-1/S}$.
+\item New time $= T_{old}[(1-F)+F/S]$.
+\end{enumerate}
+\mind serial part dominates: $F=0.5$ with 1024 CPUs gives only 2x.\par
+\trap $F$ taken from the new (parallel) time. Using $S$ = speedup but $F$ as a \% of the wrong base. Forgetting the serial term.\par
+\eg $S=1024$. $F=0.5$: $1/(0.5+0.5/1024) = 1/0.50049$ = \textbf{1.998}. $F=0.99$: $1/(0.01+0.99/1024) = 1/0.010967$ = \textbf{91.2}. Max at $F=0.99$: \textbf{100}. Extra: speedup 10 on 1024 CPUs: $F = 0.9/(1-1/1024)$ = \textbf{0.9009}. $F=0.9$, $S=16$: $1/(0.1+0.05625)$ = \textbf{6.4}.
+\end{problemtype}
+
+\begin{problemtype}{CPI with remote accesses; break-even processors}{slides}
+\look base CPI, remote request rate (per instruction), remote latency in ns, clock period or frequency.\par
+\solve
+\begin{enumerate}
+\item Cost (cycles) $=$ latency / cycle time.
+\item $\text{CPI} = \text{CPI}_{base} + \text{rate}\times\text{cost}$.
+\item Slowdown $= \text{CPI}/\text{CPI}_{base}$.
+\item Break-even: $N$ processors need speedup $\ge$ slowdown, so $N \ge$ slowdown, rounded up (ideal scaling, no serial part).
+\end{enumerate}
+\mind rate = remote requests per instruction. Slide rounds 400 / 0.33 = 1212 to 1200.\par
+\trap rate in \%, not fraction. Mixing ns and cycles. Adding rate $\times$ latency in ns to CPI.\par
+\eg CPI$_{base}$ 0.4, rate 0.002, 400 ns, 0.33 ns/cycle $\to$ cost = \textbf{1200 cycles} (exact 1212). $\text{CPI} = 0.4 + 0.002 \times 1200$ = \textbf{2.8} (exact 2.82). Slowdown $2.8/0.4 = 7$ $\to$ ``need at least \textbf{7 processors} just to break even''.
+\end{problemtype}
+
+\begin{problemtype}{SMT vs CMP vs superscalar; SMT hardware; when SMT hurts}{slides}
+\look ``what must be replicated / shared for N-way SMT'', ``SMT vs multi-core (cost, utilization)'', ``why can SMT lose performance''.\par
+\solve
+\begin{enumerate}
+\item \textbf{Replicate} (per thread): PC + fetch ability, register file (ARF), RAT, virtual memory space (thread-id in TLB, VIVT/VIPT index/tag).
+\item \textbf{Share:} RS/schedulers, FUs, bypass, ROB, PRF, PIPT caches (L2).
+\item Utilization: uniprocessor 4-6 wide gets 1-2 IPC (idle slots); SMT fills idle issue slots with other threads $\to$ throughput up.
+\item Cost: CMP 2x, SMT about 1x.
+\item Loses when threads thrash caches (each fits alone, not both) $\to$ higher miss rates; Time(A then B) $<$ Time(A+B together) is possible.
+\end{enumerate}
+\mind SMT improves throughput, not single-thread latency. Exceptions/interrupts per thread; looks like N CPUs. After renaming, issue/exec/bypass need no change (shared RS holds both threads' tags). Fetch: mux PCs by cycle \% N, round-robin or favor the less-stalled thread.\par
+\trap Saying SMT needs N execution engines or N ROBs/schedulers. Saying PIPT L2 needs thread-id (it does not).\par
+\eg 2-way SMT: 2 PCs, 2 RATs, 2 ARFs, 2 address spaces; one RS, one set of ALUs, one PRF.
+\end{problemtype}
+
+\begin{problemtype}{Classify machine; shared memory vs message passing}{slides}
+\look ``Flynn class of X'', ``SMP vs DSM vs message passing'', ``pros/cons'', ``which scales''.\par
+\solve
+\begin{enumerate}
+\item Count I and D streams $\to$ class.
+\item One shared memory, uniform $\to$ SMP/UMA.
+\item All CPUs can address all memory but latency differs $\to$ DSM/NUMA.
+\item Only local addressing + send/receive $\to$ message passing (cluster).
+\end{enumerate}
+\mind multi-core almost always shared memory. SMP bottleneck = memory contention; DSM/MP mostly local accesses, scales to $>$1000 CPUs.\par
+\trap NUMA is not message passing (DSM has one address space). Sync send waits for P2's confirmation; async continues.\par
+\eg Quad-core desktop = MIMD, SMP/UMA. 1000-node cluster with MPI = MIMD, message passing. GPU/vector unit, lockstep = SIMD.
+\end{problemtype}
+
+\sect{Flynn taxonomy}
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+ & 1 data stream & many data streams \\
+\midrule
+1 instr stream & SISD (uniprocessor) & SIMD (lockstep; vector, MMX) \\
+many instr streams & MISD (rare; stream proc.) & MIMD (multiprocessor, multi-core) \\
+\bottomrule
+\end{tabularx}
+
+\sect{Why multiprocessors}
+Uniprocessor speed improves slowly; want performance to double every 18 months. Problem: most code is sequential; correct parallel code is very hard, efficient + correct harder, debugging even harder (Heisenbugs).
+
+\columnbreak
+\sect{Shared memory vs message passing}
+\small
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+ & Shared memory (SMP / DSM) & Message passing \\
+\midrule
+Comm. & automatic via LD/ST to shared addresses & explicit SEND / RECEIVE (MPI) \\
+Pros & natural to program; easy correct code, tune gradually; no manual data distribution & simpler, cheaper hardware; programmer sees costly comms \\
+Cons & more HW support; easy to write correct but slow code (remote looks like local) & painful; manual split of data, manual optimization \\
+Machine & SMP/UMA: all latencies similar, contention, 2-4-8 CPUs. DSM/NUMA: local faster than remote & cluster / multicomputer, own memory per node, scales $>$1000 \\
+\bottomrule
+\end{tabularx}
+\normalsize
+\par
+\textbf{Msg-passing sum:} each proc sums its slice; master (PID 0) \code{recv()}s partial sums; slaves \code{send(0, mySum)}. \textbf{Shared-memory sum:} shared array; each sums its slice; \code{lock(sumLock); allSum += mySum; unlock}; PID 0 prints.\par
+\textbf{Send:} synchronous = sender waits for receipt confirmation; asynchronous = sender continues. Comm latency = sender overhead + transfer time + receiver overhead. Comm-to-computation ratio = bytes over network / work (e.g. 146 B per 1000 instrs).
+
+\sect{Multithreading types}
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+Type & Switch thread & Note \\
+\midrule
+Coarse MT & every few cycles & \\
+Fine MT & every cycle & \\
+SMT & none: instrs of several threads in same cycle & aka Hyperthreading \\
+\bottomrule
+\end{tabularx}
+\par
+Idea: thread stalls on dependences $\to$ another runs. Simplest way to implement shared memory (one CPU, many threads).
+
+\sect{SMT hardware details}
+\begin{itemize}
+\item N-way SMT needs: fetch from N threads, N register sets (incl. PCs), N RATs, N virtual memory spaces; not the whole OOO engine (schedulers, FUs, bypass, ROB).
+\item \textbf{Rename:} T1's R12 $\ne$ T2's R12; separate RAT0/RAT1 map into one shared PRF. Issue/exec/bypass unchanged.
+\item \textbf{Cache/TLB:} TLB maps (thread-id, VPN) $\to$ PPN; VIVT/VIPT: (VA, thread-id) in index/tag; PIPT (L2) no change.
+\item \textbf{Commit:} one ARF per thread; interrupts/exceptions/faults per thread.
+\item \textbf{Why:} 4-6 wide uniprocessor gets only 1-2 IPC; SMP of 2-4 CPUs needs independent tasks; SMT = one big uniprocessor used as a multiprocessor.
+\item \textbf{Visual:} plain CPU switches thread only via OS context switch (wasted slots); CMP = 2 cores, 2x HW; SMT fills slots in one core, $\sim$1x HW.
+\end{itemize}
+\end{multicols*}
+\end{document}

@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 330" width="680" role="img">
+<text class="tb" x="340" y="16">Write block 1 and block 6 at the same time</text>
+<text class="tb" x="170" y="42">RAID 4: one parity disk</text>
+<text class="tm ts" x="50" y="62">Disk 0</text>
+<text class="tm ts" x="110" y="62">Disk 1</text>
+<text class="tm ts" x="170" y="62">Disk 2</text>
+<text class="tm ts" x="230" y="62">Disk 3</text>
+<text class="tm ts" x="290" y="62">Disk 4</text>
+<rect class="b" x="24" y="74" width="52" height="28" rx="4"/>
+<text class="" x="50" y="88">0</text>
+<rect class="h" x="84" y="74" width="52" height="28" rx="4"/>
+<text class="tb" x="110" y="88">1</text>
+<rect class="b" x="144" y="74" width="52" height="28" rx="4"/>
+<text class="" x="170" y="88">2</text>
+<rect class="b" x="204" y="74" width="52" height="28" rx="4"/>
+<text class="" x="230" y="88">3</text>
+<rect class="r" x="264" y="74" width="52" height="28" rx="4"/>
+<text class="tb" x="290" y="88">P0</text>
+<rect class="b" x="24" y="106" width="52" height="28" rx="4"/>
+<text class="" x="50" y="120">4</text>
+<rect class="b" x="84" y="106" width="52" height="28" rx="4"/>
+<text class="" x="110" y="120">5</text>
+<rect class="h" x="144" y="106" width="52" height="28" rx="4"/>
+<text class="tb" x="170" y="120">6</text>
+<rect class="b" x="204" y="106" width="52" height="28" rx="4"/>
+<text class="" x="230" y="120">7</text>
+<rect class="r" x="264" y="106" width="52" height="28" rx="4"/>
+<text class="tb" x="290" y="120">P1</text>
+<rect class="b" x="24" y="138" width="52" height="28" rx="4"/>
+<text class="" x="50" y="152">8</text>
+<rect class="b" x="84" y="138" width="52" height="28" rx="4"/>
+<text class="" x="110" y="152">9</text>
+<rect class="b" x="144" y="138" width="52" height="28" rx="4"/>
+<text class="" x="170" y="152">10</text>
+<rect class="b" x="204" y="138" width="52" height="28" rx="4"/>
+<text class="" x="230" y="152">11</text>
+<rect class="y" x="264" y="138" width="52" height="28" rx="4"/>
+<text class="" x="290" y="152">P2</text>
+<rect class="b" x="24" y="170" width="52" height="28" rx="4"/>
+<text class="" x="50" y="184">12</text>
+<rect class="b" x="84" y="170" width="52" height="28" rx="4"/>
+<text class="" x="110" y="184">13</text>
+<rect class="b" x="144" y="170" width="52" height="28" rx="4"/>
+<text class="" x="170" y="184">14</text>
+<rect class="b" x="204" y="170" width="52" height="28" rx="4"/>
+<text class="" x="230" y="184">15</text>
+<rect class="y" x="264" y="170" width="52" height="28" rx="4"/>
+<text class="" x="290" y="184">P3</text>
+<rect class="b" x="24" y="202" width="52" height="28" rx="4"/>
+<text class="" x="50" y="216">16</text>
+<rect class="b" x="84" y="202" width="52" height="28" rx="4"/>
+<text class="" x="110" y="216">17</text>
+<rect class="b" x="144" y="202" width="52" height="28" rx="4"/>
+<text class="" x="170" y="216">18</text>
+<rect class="b" x="204" y="202" width="52" height="28" rx="4"/>
+<text class="" x="230" y="216">19</text>
+<rect class="y" x="264" y="202" width="52" height="28" rx="4"/>
+<text class="" x="290" y="216">P4</text>
+<rect class="b" x="24" y="234" width="52" height="28" rx="4"/>
+<text class="" x="50" y="248">20</text>
+<rect class="b" x="84" y="234" width="52" height="28" rx="4"/>
+<text class="" x="110" y="248">21</text>
+<rect class="b" x="144" y="234" width="52" height="28" rx="4"/>
+<text class="" x="170" y="248">22</text>
+<rect class="b" x="204" y="234" width="52" height="28" rx="4"/>
+<text class="" x="230" y="248">23</text>
+<rect class="y" x="264" y="234" width="52" height="28" rx="4"/>
+<text class="" x="290" y="248">P5</text>
+<text class="tx ts" x="170" y="277.5">Block 1 needs disks 1 and 4. Block 6 needs</text>
+<text class="tx ts" x="170" y="294.5">disks 2 and 4. The writes wait at disk 4.</text>
+<text class="tb" x="510" y="42">RAID 5: parity on all disks</text>
+<text class="tm ts" x="390" y="62">Disk 0</text>
+<text class="tm ts" x="450" y="62">Disk 1</text>
+<text class="tm ts" x="510" y="62">Disk 2</text>
+<text class="tm ts" x="570" y="62">Disk 3</text>
+<text class="tm ts" x="630" y="62">Disk 4</text>
+<rect class="b" x="364" y="74" width="52" height="28" rx="4"/>
+<text class="" x="390" y="88">0</text>
+<rect class="h" x="424" y="74" width="52" height="28" rx="4"/>
+<text class="tb" x="450" y="88">1</text>
+<rect class="b" x="484" y="74" width="52" height="28" rx="4"/>
+<text class="" x="510" y="88">2</text>
+<rect class="b" x="544" y="74" width="52" height="28" rx="4"/>
+<text class="" x="570" y="88">3</text>
+<rect class="g" x="604" y="74" width="52" height="28" rx="4"/>
+<text class="tb" x="630" y="88">P0</text>
+<rect class="b" x="364" y="106" width="52" height="28" rx="4"/>
+<text class="" x="390" y="120">4</text>
+<rect class="b" x="424" y="106" width="52" height="28" rx="4"/>
+<text class="" x="450" y="120">5</text>
+<rect class="h" x="484" y="106" width="52" height="28" rx="4"/>
+<text class="tb" x="510" y="120">6</text>
+<rect class="g" x="544" y="106" width="52" height="28" rx="4"/>
+<text class="tb" x="570" y="120">P1</text>
+<rect class="b" x="604" y="106" width="52" height="28" rx="4"/>
+<text class="" x="630" y="120">7</text>
+<rect class="b" x="364" y="138" width="52" height="28" rx="4"/>
+<text class="" x="390" y="152">8</text>
+<rect class="b" x="424" y="138" width="52" height="28" rx="4"/>
+<text class="" x="450" y="152">9</text>
+<rect class="y" x="484" y="138" width="52" height="28" rx="4"/>
+<text class="" x="510" y="152">P2</text>
+<rect class="b" x="544" y="138" width="52" height="28" rx="4"/>
+<text class="" x="570" y="152">10</text>
+<rect class="b" x="604" y="138" width="52" height="28" rx="4"/>
+<text class="" x="630" y="152">11</text>
+<rect class="b" x="364" y="170" width="52" height="28" rx="4"/>
+<text class="" x="390" y="184">12</text>
+<rect class="y" x="424" y="170" width="52" height="28" rx="4"/>
+<text class="" x="450" y="184">P3</text>
+<rect class="b" x="484" y="170" width="52" height="28" rx="4"/>
+<text class="" x="510" y="184">13</text>
+<rect class="b" x="544" y="170" width="52" height="28" rx="4"/>
+<text class="" x="570" y="184">14</text>
+<rect class="b" x="604" y="170" width="52" height="28" rx="4"/>
+<text class="" x="630" y="184">15</text>
+<rect class="y" x="364" y="202" width="52" height="28" rx="4"/>
+<text class="" x="390" y="216">P4</text>
+<rect class="b" x="424" y="202" width="52" height="28" rx="4"/>
+<text class="" x="450" y="216">16</text>
+<rect class="b" x="484" y="202" width="52" height="28" rx="4"/>
+<text class="" x="510" y="216">17</text>
+<rect class="b" x="544" y="202" width="52" height="28" rx="4"/>
+<text class="" x="570" y="216">18</text>
+<rect class="b" x="604" y="202" width="52" height="28" rx="4"/>
+<text class="" x="630" y="216">19</text>
+<rect class="b" x="364" y="234" width="52" height="28" rx="4"/>
+<text class="" x="390" y="248">20</text>
+<rect class="b" x="424" y="234" width="52" height="28" rx="4"/>
+<text class="" x="450" y="248">21</text>
+<rect class="b" x="484" y="234" width="52" height="28" rx="4"/>
+<text class="" x="510" y="248">22</text>
+<rect class="b" x="544" y="234" width="52" height="28" rx="4"/>
+<text class="" x="570" y="248">23</text>
+<rect class="y" x="604" y="234" width="52" height="28" rx="4"/>
+<text class="" x="630" y="248">P5</text>
+<text class="tg ts" x="510" y="277.5">Block 1 needs disks 1 and 4. Block 6 needs</text>
+<text class="tg ts" x="510" y="294.5">disks 2 and 3. The writes go in parallel.</text>
+</svg>

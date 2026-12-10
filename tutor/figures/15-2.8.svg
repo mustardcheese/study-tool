@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 330" width="680" role="img">
+<text class="tb" x="340" y="16">The simple barrier, used two times: slow (C1) and fast (C2), total = 2</text>
+<text class="tb ts" x="50" y="82">C1 slow</text>
+<text class="tb ts" x="50" y="138">C2 fast</text>
+<text class="tc" x="50" y="190">count</text>
+<text class="tc" x="50" y="226">release</text>
+<text class="tm ts" x="132" y="46">step 1</text>
+<rect class="b" x="92" y="60" width="80" height="44" rx="4"/>
+<text class="ts" x="132" y="73.5">arrives</text>
+<text class="ts" x="132" y="90.5">(L1 to L5)</text>
+<rect class="b" x="92" y="176" width="80" height="28" rx="4"/>
+<text class="tc" x="132" y="190">1</text>
+<rect class="b" x="92" y="212" width="80" height="28" rx="4"/>
+<text class="tc" x="132" y="226">0</text>
+<text class="tm ts" x="216" y="46">step 2</text>
+<rect class="b" x="176" y="60" width="80" height="44" rx="4"/>
+<text class="ts" x="216" y="73.5">L9: reads 0,</text>
+<text class="ts" x="216" y="90.5">spins</text>
+<rect class="b" x="176" y="176" width="80" height="28" rx="4"/>
+<text class="tc" x="216" y="190">1</text>
+<rect class="b" x="176" y="212" width="80" height="28" rx="4"/>
+<text class="tc" x="216" y="226">0</text>
+<text class="tm ts" x="300" y="46">step 3</text>
+<rect class="g" x="260" y="116" width="80" height="44" rx="4"/>
+<text class="ts" x="300" y="129.5">arrives last:</text>
+<text class="ts" x="300" y="146.5">release = 1</text>
+<rect class="b" x="260" y="176" width="80" height="28" rx="4"/>
+<text class="tc" x="300" y="190">0</text>
+<rect class="g" x="260" y="212" width="80" height="28" rx="4"/>
+<text class="tc tb" x="300" y="226">1</text>
+<text class="tm ts" x="384" y="46">step 4</text>
+<rect class="b" x="344" y="116" width="80" height="44" rx="4"/>
+<text class="ts" x="384" y="138">Work</text>
+<rect class="b" x="344" y="176" width="80" height="28" rx="4"/>
+<text class="tc" x="384" y="190">0</text>
+<rect class="g" x="344" y="212" width="80" height="28" rx="4"/>
+<text class="tc tb" x="384" y="226">1</text>
+<text class="tm ts" x="468" y="46">step 5</text>
+<rect class="r" x="428" y="116" width="80" height="44" rx="4"/>
+<text class="ts" x="468" y="129.5">at barrier 2:</text>
+<text class="ts" x="468" y="146.5">release = 0</text>
+<rect class="b" x="428" y="176" width="80" height="28" rx="4"/>
+<text class="tc" x="468" y="190">1</text>
+<rect class="b" x="428" y="212" width="80" height="28" rx="4"/>
+<text class="tc" x="468" y="226">0</text>
+<text class="tm ts" x="552" y="46">step 6</text>
+<rect class="b" x="512" y="116" width="80" height="44" rx="4"/>
+<text class="ts" x="552" y="138">L9: spins</text>
+<rect class="b" x="512" y="176" width="80" height="28" rx="4"/>
+<text class="tc" x="552" y="190">1</text>
+<rect class="b" x="512" y="212" width="80" height="28" rx="4"/>
+<text class="tc" x="552" y="226">0</text>
+<text class="tm ts" x="636" y="46">step 7</text>
+<rect class="r" x="596" y="60" width="80" height="44" rx="4"/>
+<text class="ts" x="636" y="73.5">L9: reads 0</text>
+<text class="ts" x="636" y="90.5">again</text>
+<rect class="b" x="596" y="176" width="80" height="28" rx="4"/>
+<text class="tc" x="636" y="190">1</text>
+<rect class="b" x="596" y="212" width="80" height="28" rx="4"/>
+<text class="tc" x="636" y="226">0</text>
+<line class="lm" x1="92" y1="258" x2="676" y2="258"/>
+<polygon class="hdm" points="676.0,258.0 666.7,254.3 666.7,261.7"/>
+<text class="tm ts" x="382" y="270">time</text>
+<text class="tx ts" x="340" y="294">The signal release = 1 exists only for a short time. The reset of the second barrier erases it.</text>
+<text class="tx ts" x="340" y="312">After step 7 the two threads spin and cannot leave.</text>
+</svg>

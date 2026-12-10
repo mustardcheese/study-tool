@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 300" width="680" role="img">
+<text class="tb" x="340" y="16">VIPT without aliasing: the index must be inside the page offset (4 KB pages: 12 bits)</text>
+<text class="tr tm ts" x="100" y="53.5">virtual</text>
+<text class="tr tm ts" x="100" y="70.5">address</text>
+<rect class="y" x="110" y="44" width="330" height="36" rx="4"/>
+<text class="tb" x="275" y="62">virtual page number: the TLB translates it</text>
+<rect class="b" x="440" y="44" width="220" height="36" rx="4"/>
+<text class="tb" x="550" y="62">page offset (12 bits)</text>
+<line class="lm d" x1="440" y1="36" x2="440" y2="250"/>
+<text class="tr tb ts" x="100" y="128">32 KB, 8-way</text>
+<text class="tr tm ts" x="100" y="146">4 KB in each way</text>
+<rect class="h" x="110" y="118" width="330" height="36" rx="4"/>
+<text class="tb" x="275" y="136">physical tag (from the TLB)</text>
+<rect class="g" x="440" y="118" width="220" height="36" rx="4"/>
+<text class="tb" x="550" y="136">index + block offset = 12 bits</text>
+<text class="tl tg ts" x="448" y="172">OK: same index after translation</text>
+<text class="tr tb ts" x="100" y="222">32 KB, 2-way</text>
+<text class="tr tm ts" x="104" y="240">16 KB in each way</text>
+<rect class="h" x="110" y="212" width="270" height="36" rx="4"/>
+<text class="tb" x="245" y="230">physical tag</text>
+<rect class="r" x="380" y="212" width="280" height="36" rx="4"/>
+<text class="tb" x="520" y="230">index + block offset = 14 bits</text>
+<text class="tx ts" x="450" y="266">Not OK: 2 index bits come from the virtual page number.</text>
+<text class="tx ts" x="450" y="284">Two virtual pages of one physical page can go to different sets (aliasing).</text>
+</svg>

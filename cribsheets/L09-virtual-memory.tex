@@ -1,0 +1,142 @@
+\input{cribsheet}
+\begin{document}
+\sheettitle{09}{Virtual Memory}{Weight: medium \textbar{} Seen: MT P6b, MT P6c}
+\begin{glancebox}
+\begin{multicols}{3}
+\gl{VA / PA / page:}{VA = virtual address (program). PA = physical address (real memory). Page = fixed, aligned region; typical 4 KB.}
+\gl{Split:}{offset bits $p=\log_2(\text{page})$ (lowest). VPN = all bits above. 4 KB: $p=12$ = low \textbf{3 hex digits} offset, rest = VPN.}
+\gl{Translation:}{PA = PPN followed by the \textbf{same} offset. Only the page number changes.}
+\gl{Flat table:}{entries $=2^{VA-p}$; size = entries $\times$ PTE (page-table entry) size. One entry for \textbf{every} virtual page, used or not.}
+\gl{Multi-level:}{table at level $k$ = $2^{\text{index bits}}\times$ PTE. Last-level table covers $2^{\text{its bits}}\times$ page. Total = sum of tables that \textbf{exist} (level 1: always 1).}
+\gl{No TLB:}{accesses per load = levels + 1 (flat: 2).}
+\gl{TLB (translation look-aside buffer):}{cache of translations VPN $\to$ PPN (+ permissions), not of data. One entry = one page.}
+\gl{TLB coverage:}{entries $\times$ page size.}
+\gl{Set-assoc. TLB:}{sets = entries/ways; set index = \textbf{lowest} $\log_2(\text{sets})$ VPN bits.}
+\gl{Trick questions} {(stop app changing its page table / touching I/O): \textbf{do not map those pages} into its address space; NOT ``permission bits''.}
+\gl{TLB miss $\ne$ on disk:}{TLB miss = translation not in TLB; the page table has it.}
+\gl{Units:}{1 KB $=2^{10}$ B, 1 MB $=2^{20}$, 1 GB $=2^{30}$, 1 PB $=2^{50}$.}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols*}{3}
+\begin{problemtype}{TLB address breakdown and TLB hit trace}{MT P6b, P6c}
+\look page size, TLB size + organization (``fully associative, 8-entry, LRU''), address width, LD/ST hex list, ``start out empty''.\par
+\solve
+\begin{enumerate}
+\item $p=\log_2(\text{page})$. \textbf{Page number} bits (width$-1$)..$p$; \textbf{page offset} bits $p-1$..0.
+\item Each access: VPN = addr $\gg p$ (4 KB: drop last 3 hex digits); offset = low $p$ bits.
+\item Keep the TLB as a list, LRU first.
+\item VPN in list $\to$ \textbf{Y}, move to end. Else \textbf{N}, append; full $\to$ remove first.
+\end{enumerate}
+\mind No page table given $\to$ one address for TLB and cache (PA = VA) [MT P6c]. TLB uses page bits, cache uses block bits: two breakdowns. Cache and TLB hits are independent.\par
+\trap TLB entry per block (it is per page). No LRU update on a hit. Addresses 16 B apart can be in different pages (\code{0x8FF0}, \code{0x9000}).\par
+\eg MT P6 (key): 32-bit, 4 KB, 8-entry FA LRU. \textbf{Page number 31-12, page offset 11-0.} \code{LD 0x0000ABFD} $\to$ \code{0000A} / \code{BFD}. VPNs: A A A B B A B A B $\to$ hits \textbf{N Y Y N Y Y Y Y Y} (2 pages, no eviction). Eviction variant (3-entry LRU): VPNs 7 8 7 9 A 7 8 9 A 8 $\to$ \textbf{N N Y N N Y N N N Y} (3 hits).
+\end{problemtype}
+
+\begin{problemtype}{Page table size, flat and multi-level}{slides}
+\look VA width, page size, PTE size, index bits per level, ``program uses only 4 MB''.\par
+\solve
+\begin{enumerate}
+\item $p=\log_2(\text{page})$; VPN bits $=VA-p$ (= sum of level bits).
+\item Flat: $2^{VA-p}\times$ PTE.
+\item Multi-level: size of one table per level.
+\item Last-level table covers $2^{b_{last}}\times$ page; level-$k$ table covers $2^{b_k}\times$ (coverage of level $k{+}1$).
+\item Tables per level = number of ranges the used regions touch.
+\item Total = sum. Accesses per load, no TLB = levels + 1.
+\end{enumerate}
+\mind State the layout assumption (contiguous, aligned). Full use $\to$ multi-level slightly \textbf{larger} than flat.\par
+\trap ``Small program $\to$ smaller flat table'' (no). Counting only last-level tables. PTE size used as page size.\par
+\eg (computed) s11: 32-bit, 4 KB, 8 B: $2^{20}\cdot 8$ = \textbf{8 MB}; uses 4 MB $\to$ \textbf{still 8 MB}; 1 MB pages $\to$ $2^{12}\cdot8$ = \textbf{32 KB}; 64-bit $\to$ $2^{52}\cdot8=2^{55}$ B = \textbf{32 PB, impossible}. s13 (8+12 bits): L1 $2^8\cdot8$ = 2 KB; L2 $2^{12}\cdot8$ = 32 KB, covers 16 MB. Full: 2 KB + 256$\times$32 KB = \textbf{8194 KB}. 4 MB in one 16 MB range: \textbf{34 KB}; code low + stack high (2 ranges): \textbf{66 KB}. s14 (5+6+9): L1 256 B; L2 512 B (covers 128 MB); L3 4 KB (covers 2 MB). Full: 256 + 32$\cdot$512 + 2048$\cdot$4096 = \textbf{8,405,248 B}. 4 MB contiguous, 4 MB-aligned: 256 + 512 + 2$\cdot$4096 = \textbf{8960 B}.
+\end{problemtype}
+
+\begin{problemtype}{VA $\to$ PA translation}{slides}
+\look VA, page size, page table or TLB content (VPN $\to$ PPN), permission bits.\par
+\solve
+\begin{enumerate}
+\item VPN = VA $\gg p$; offset = VA mod page.
+\item Look up PPN (TLB, else page table). Invalid / on disk / wrong permission $\to$ \textbf{exception}, no PA.
+\item PA $=\text{PPN}\times\text{page}+\text{offset}$ (PPN bits then offset bits).
+\end{enumerate}
+\mind $p$ not a multiple of 4 $\to$ write binary first.\par
+\trap Changing the offset. Hex-digit split with a non-4 KB page.\par
+\eg 4 KB: VA \code{0xFC51908B}, VPN \code{0xFC519} $\to$ PPN \code{0x00152}; PA = \textbf{\code{0x0015208B}}. 16 KB pages ($p=14$), VPN 2 $\to$ PPN 5: VA \code{0xABCD} = VPN 2, offset \code{0x2BCD}; PA $=5\cdot2^{14}+$\code{0x2BCD} = \textbf{\code{0x16BCD}}.
+\end{problemtype}
+
+\begin{problemtype}{TLB coverage (working set without TLB misses)}{slides}
+\look TLB entries, page size, array / working-set size.\par
+\solve
+\begin{enumerate}
+\item Coverage = entries $\times$ page.
+\item Pages needed = working set / page.
+\item Pages $>$ entries $\to$ misses on each pass (LRU, cyclic scan).
+\item Min page = working set / entries, round \textbf{up} to a power of 2.
+\end{enumerate}
+\mind Fixes for many misses: bigger TLB $\to$ \textbf{latency} problem; bigger page $\to$ \textbf{fragmentation} problem.\par
+\trap Block or PTE size in place of page size. Rounding down (16 KB $\times$ 48 = 768 KB $<$ 1 MB).\par
+\eg 32 entries $\times$ 4 KB = \textbf{128 KB}. 48 entries, 1 MB array: 256 pages $>$ 48 $\to$ misses each pass; min page = 1 MB/48 = 21.3 KB $\to$ \textbf{32 KB}.
+\end{problemtype}
+
+\sect{Concept answers}
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.24\linewidth} X@{}}
+\toprule
+Question & Answer \\
+\midrule
+TLB miss, HW (x86) & HW register holds page-table location; HW walks table; instruction \textbf{stalls} until found \\
+TLB miss, SW & \textbf{exception} $\to$ OS handler finds translation (\textbf{any} table structure) $\to$ writes TLB with \textbf{privileged} instruction $\to$ \textbf{retry} \\
+Context switch & TLB content invalid. Add \textbf{PID} to each entry; hit needs PID and VPN equal; flush only when \textbf{recycling PIDs} \\
+Permissions & per page: RWX bits (or RO, RW, RX); in each \textbf{PTE and TLB entry}; checked during translation; wrong access $\to$ \textbf{exception} \\
+System mode allows & physical memory access (no translation or permission check); special instructions; user mode $\to$ ``unknown instruction'' exception. Privileged regs: page-table pointer, interrupt vector table \\
+Trick Q1: stop app changing its page table & page table not mapped into its address space (``does not even exist'') \\
+Trick Q2: stop app accessing I/O & device registers are memory-mapped; do not map those pages; use system calls (read, write, seek) \\
+\bottomrule
+\end{tabularx}
+\normalsize\par
+
+\sect{Page size trade-off}
+\small
+\begin{tabularx}{\linewidth}{@{}X l l@{}}
+\toprule
+ & Small pages & Large pages \\
+\midrule
+Page-table overhead & more & less \\
+Disk transfer & many small & one big, efficient \\
+Fragmentation (unused bytes in page) & less & more \\
+\bottomrule
+\end{tabularx}
+\normalsize\par
+
+\sect{Page tables and TLB design}
+\begin{itemize}
+\item Flat PTE: PPN, or ``on disk'', or invalid; + metadata (permissions, dirty). Each process has its own table; same VA in two processes $\to$ different PA.
+\item Multi-level: VPN = [Level 1 $|$ Level 2] + offset. L1 entry $\to$ which L2 table; L2 entry $\to$ PPN. Unused ranges: no lower-level table.
+\item TLB: once \textbf{fully associative} (few entries, low latency); now larger \textbf{set-associative} (lowest VPN bits pick the set). Multi-level TLB: L1 small (speed), L2 large (hit rate).
+\item Ex: 64 entries, 4-way, 4 KB $\to$ 16 sets $\to$ set = VA bits \textbf{15-12}.
+\item Cache + TLB overlap (PIPT / VIPT / VIVT, aliasing): see the \textbf{L10 sheet}.
+\end{itemize}
+
+\sect{Memory access steps (no TLB)}
+1. Compute VA (\code{0[R2]}). 2. Compute VPN. 3. Compute PA of the VPN's PTE. 4. Load mapping. 5. Compute PA. 6. Load data. Steps 3-6 repeat per level (one PTE load per level). Every load/store = 2+ accesses; every instruction \textbf{fetch} translates the PC too. Mappings stay put long $\to$ memoize in a TLB.\par
+
+\sect{Slide figures}
+\begin{itemize}
+\item TLB: VPN $\to$ PPN: 0$\to$20, 4$\to$4, 12$\to$X, 8$\to$16. Pages named by start address in K. X not explained (probably on disk).
+\item TLB with PID (PID, VPN, PPN): (0,4,20) (1,0,32) (1,12,36) (0,8,28) (0,0,16) (0,12,8) (1,8,44) (1,4,52). PID 0, VPN 8 $\to$ \textbf{28}; PID 1, VPN 8 $\to$ \textbf{44}.
+\end{itemize}
+
+\sect{More concept answers}
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.24\linewidth} X@{}}
+\toprule
+Question & Answer \\
+\midrule
+Why each kind & code: execute only (write could crash); constants: read only; most data: R/W \\
+OS needs & R/W any memory (load program); physical access, no translation (page-table pointer must be a PA, else endless translation); privileged instructions \\
+Apps write page-table pointer / TLB? & No: could map any physical page $\to$ read/write all memory \\
+Mode switch & processor tracks mode; exception/interrupt saves mode $\to$ system mode; RETI (x86) restores \\
+\bottomrule
+\end{tabularx}
+\normalsize\par
+
+\end{multicols*}
+\end{document}

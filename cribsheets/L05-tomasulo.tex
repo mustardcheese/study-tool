@@ -1,0 +1,259 @@
+\input{cribsheet}
+\begin{document}
+\sheettitle{05}{Tomasulo (1/2): rules and reference}{Weight: high \textbar{} Seen: MT P4, F1 P1}
+\begin{glancebox}
+\begin{multicols}{3}
+\gl{Terms:}{RS = reservation station. RAT = register alias table (``register status''). CDB = common data bus. Tag = RS name = temporary name of a result. $E$ = Execute \textbf{begin} cycle, $L$ = latency, $W$ = Write Result cycle.}
+\gl{3 steps:}{\textbf{Issue} (in order; needs free RS; read RF values or RAT tags; RAT[dest] = this RS) $\to$ \textbf{Execute} (capture tags from CDB; all operands ready $\to$ compete for unit) $\to$ \textbf{Write Result} (broadcast value + tag on CDB; free RS).}
+\gl{Write Result:}{update RF and RAT \textbf{only if RAT still holds your tag}. Waiting RS capture the value anyway.}
+\gl{RS fields:}{Busy, Op, $V_j$, $V_k$ (values), $Q_j$, $Q_k$ (tags of producers), A (address). Per operand: V \textbf{or} Q, never both.}
+\gl{Renaming:}{RS tags remove WAR, WAW. RAW obeyed by waiting for tags.}
+\gl{Timing:}{Is $\ge$ D + 1, one per cycle, in order. Is needs free RS; RS free from $W_{owner}+1$. $E \ge \max(Is+1,\ W_{prod}+1)$, unit free. $W = E + L$ if CDB free; 1 broadcast/cycle; loser waits 1 cycle.}
+\gl{Not pipelined:}{unit busy $E .. E+L-1$; next begins $E+L$. Waiting for CDB does \textbf{not} keep unit busy.}
+\gl{Several ready, one unit:}{oldest first (any choice is correct; only performance changes).}
+\gl{Loads/stores:}{in program order (IBM 360 did not reorder).}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols*}{3}
+\sect{Timing rules T1-T11 (verified)}
+\begin{tabularx}{\linewidth}{@{}l X l@{}}
+\toprule
+Rule & Statement & MT P4 instance \\
+\midrule
+T1 & 1 issue/cycle, program order & Is 3, 4, 5, 6, 7 \\
+T2 & Is $\ge$ D + 1; D = F + 1 & I1: F 1, D 2, Is 3 \\
+T3 & Is needs free RS of right type; none $\to$ this and all later wait & I6: D 7, Is 11; I7 too \\
+T4 & RS held until $W$; waiting instr issues $W+1$ & I2 W 10 $\to$ I6 Is 11 \\
+T5 & $E \ge Is + 1$ & I1 Is 3 $\to$ E 4 \\
+T6 & $E \ge W_{prod} + 1$ & I4 W 12 $\to$ I6 E 13 \\
+T7 & Not pipelined: busy $E..E+L-1$, next $E+L$ & I1 4-7 $\to$ I3 E 8 \\
+T8 & $W = E + L$ if CDB free & I1 4 + 4 = 8 \\
+T9 & 1 CDB, 1 broadcast/cycle; loser +1 & I3 wants 12, W 13 \\
+T10 & Delayed broadcast does not hold unit & I3 W 13, I5 E 12 \\
+T11 & Ready conflict on a unit $\to$ oldest first & slides s9 only \\
+\bottomrule
+\end{tabularx}
+\par
+All 11 agree with slides and MT key. Extra: issue in producer's $W$ $\to$ captures value (timing unchanged: $E \ge W+1$ anyway). With a ROB (L06): ROB entry freed at commit $C$ is usable \textbf{in} $C$ (MT P5b); RS still freed at $W$.
+
+\begin{minipage}{\linewidth}
+\sect{Hardware}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Part & Job \\
+\midrule
+Instr. buffer/queue & fetched instr. in order; Issue takes oldest \\
+Register file (RF) & committed values \\
+RAT / register status & per register: in RF, or tag of RS that will produce it \\
+RS (per unit group) & op + 2 operands (value or tag) until Write Result \\
+Functional unit & adder (ADD, SUB); ``FP-Cmplx'' / mult (MUL, DIV); load unit \\
+CDB & carries value + tag to all RS, RF, RAT \\
+\bottomrule
+\end{tabularx}
+\par
+Slide config: A1-A3 (adder), C1-C2 (FP-Cmplx); detailed example LD1-LD2, AD1-AD3, ML1-ML2.
+\end{minipage}\par
+
+\sect{Step to-do lists}
+\begin{itemize}
+\item \textbf{Issue:} get next instr from IB; find free RS (else stall); read operands in RF; record source RS of others; update RAT (rename: RS IDs = temporary names).
+\item \textbf{Execute:} monitor CDB; capture matching operands; all operands ready $\to$ compete for unit. Optimal choice NP-complete (needs whole graph); heuristic oldest first. Load/store: proper order (memory hazards).
+\item \textbf{Write Result:} broadcast on CDB; write back to RF; update mapping; free RS (recycles name). Stores write memory here. Update RAT/RF only if RAT still has your mapping.
+\end{itemize}
+
+\sect{Why Tomasulo}
+\begin{itemize}
+\item Branch prediction removes most control dependences; renaming removes WAR, WAW (false/name) $\to$ execute out of order to use ILP.
+\item Tomasulo (IBM 360/91, 1960s): tracks operand availability (RAW); renames via RS; modern OoO cores use derivatives.
+\item RS handle register dependences; memory dependences: loads/stores not reordered in IBM 360 (reordering: L07).
+\end{itemize}
+
+\begin{minipage}{\linewidth}
+\sect{Detailed example snapshots}
+R2 = 100, R3 = 200, F4 = 2.5. Load RS: $V_j$ = offset, $V_k$ = base value (LD1: 34, 100).\par
+\begin{tabularx}{\linewidth}{@{}c X X X@{}}
+\toprule
+Cyc & Event & RS & RAT \\
+\midrule
+1 & I1 issue LD1 & LD1 LD 34 100 & F6 = LD1 \\
+2 & I1 E; I2 issue LD2 & LD2 LD 45 200 & F2 = LD2 \\
+3 & I2 E; I3 issue ML1 & ML1 MUL $V_k$ 2.5, $Q_j$ LD2 & F0 = ML1 \\
+4 & I1 W; I4 issue AD1 & LD1 free; AD1 SUB $V_k$ 10.5, $Q_j$ LD2 & F6 = RF, F8 = AD1 \\
+\bottomrule
+\end{tabularx}
+\par
+Cycle 4: SUB issues in LD1's $W$ cycle and gets value 10.5, not tag.
+\end{minipage}\par
+
+\sect{Reverse-question formulas}
+latency = $W - E$ (no conflict) $\cdot$ not pipelined = ready instr waited to $E_{prev}+L$ $\cdot$ RS count = holders in cycle before late Is $\cdot$ hidden reg = dest of instr with $W = E - 1$ $\cdot$ priority = winner of shared $E+L$ $\cdot$ RS lower bound = max held at once with no late issue.
+
+\begin{problemtype}{RAT and register file at Write Result}{slides}
+\look RS names with numbers, RAT, RF values, a program with the same destination twice.\par
+\solve
+\begin{enumerate}
+\item Issue in order: RAT[dest] = RS name (overwrites older tag). Sources: RAT says RF $\to$ V = RF value; RAT says tag $\to$ Q = tag.
+\item Broadcast of tag $t$ for reg $r$: every RS with $Q = t$ copies value into V, clears Q.
+\item If RAT[$r$] $= t$ $\to$ RF[$r$] = value, RAT[$r$] = RF (0). Else RF, RAT unchanged.
+\item RS $t$ freed.
+\end{enumerate}
+\mind An instruction issuing in the broadcast cycle gets the \textbf{value}. Slide RAT: 0 = in RF; $n$ = RS number $n$.\par
+\trap Writing an older result to the RF while the RAT holds a newer tag.\par
+\eg A1(1) \code{F2=F4+F1}, C1(4) \code{F1=F2/F3}, A2(2) \code{F4=F1-F2}, A3(3) \code{F1=F2+F3}. RAT after issue: F1 = 3, F2 = 1, F3 = 0, F4 = 2. A1 broadcasts (1) $0.7071 + \pi = 3.8487$: RAT F2 = 1 $\to$ RF F2 = 3.8487, RAT F2 = 0; C1, A2, A3 capture. C1 broadcasts (4): RAT F1 = 3 $\neq$ 4 $\to$ \textbf{no RF/RAT change}; A2 captures. A3 broadcasts (3): RF F1 updated, RAT F1 = 0.
+\end{problemtype}
+
+\sect{Worked forward table A (MT P4 parameters)}
+ADD L 1; MUL L 4, not pipelined; 2 adder RS, 3 mult RS; CDB: ADD before MUL. Added: LD L 2, own unit (LD details do not change this table). Script-checked.\par
+\begin{minipage}{\linewidth}
+\begin{tabularx}{\linewidth}{@{}l l c c c c c X@{}}
+\toprule
+ & Instr. & F & D & Is & E & W & Why (delayed cells) \\
+\midrule
+I1 & MUL R1,R2,R3 & 1 & 2 & 3 & 4 & 8 & $4 + 4$ \\
+I2 & LD R4,0(R9) & 2 & 3 & 4 & 5 & 7 & $5 + 2$ \\
+I3 & MUL R5,R2,R3 & 3 & 4 & 5 & \textbf{8} & \textbf{13} & E: ready 6, mult busy 4-7. W: wants 12, I6 (ADD) wins \\
+I4 & ADD R6,R1,R2 & 4 & 5 & 6 & \textbf{9} & 10 & E: R1 from I1 (W 8) \\
+I5 & ADD R7,R2,R3 & 5 & 6 & 7 & 8 & 9 & no wait \\
+I6 & ADD R8,R7,R7 & 6 & 7 & \textbf{10} & 11 & 12 & Is: adder RS full (I4, I5) in 8, 9; I5 W 9 $\to$ 10 \\
+I7 & MUL R2,R6,R4 & 7 & 8 & \textbf{11} & 12 & 16 & Is: in order. E 12: mult free (I3 waits only for CDB, T10). WAR: no wait \\
+I8 & ADD R9,R5,R8 & 8 & 9 & \textbf{12} & \textbf{14} & 15 & Is: in order (1 adder RS free). E: R5 from I3 (W 13) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par
+Reverse it (exam style, table only): \textbf{MUL L 4} from I1 ($8-4$; not I3: lost CDB). \textbf{Not pipelined}: I3 ready 6, begins 8 $= 4+4$. \textbf{2 adder RS}: I6 could issue 8; I4, I5 hold both; smallest $W$ 9 $\to$ Is 10 (1 RS: I5 could not issue in 7). \textbf{ADD priority}: I3 and I6 both want 12; I6 writes 12.
+
+\sect{Worked forward table B: CDB lost twice, oldest \textit{ready} first}
+Table A parameters; load unit pipelined (as slides), 2 LD RS. Script-checked.\par
+\begin{minipage}{\linewidth}
+\begin{tabularx}{\linewidth}{@{}l l c c c c c X@{}}
+\toprule
+ & Instr. & F & D & Is & E & W & Why (delayed cells) \\
+\midrule
+I1 & MUL R1,R2,R3 & 1 & 2 & 3 & 4 & 8 & $4 + 4$ \\
+I2 & MUL R4,R1,R2 & 2 & 3 & 4 & \textbf{12} & 16 & R1 ready 9; mult busy 8-11 (I3) \\
+I3 & MUL R5,R2,R2 & 3 & 4 & 5 & \textbf{8} & \textbf{14} & E: ready 6, mult busy 4-7; in 8 only I3 is ready (I2 is older). W: loses 12 (I6), 13 (I7) \\
+I4 & LD R6,0(R9) & 4 & 5 & 6 & 7 & 9 & $7 + 2$ \\
+I5 & LD R7,0(R9) & 5 & 6 & 7 & 8 & 10 & pipelined: I4 still in unit \\
+I6 & ADD R8,R7,R2 & 6 & 7 & 8 & \textbf{11} & 12 & R7 from I5 (W 10) \\
+I7 & ADD R9,R6,R7 & 7 & 8 & 9 & \textbf{12} & 13 & ready 11; older I6 uses adder \\
+I8 & ADD R1,R4,R5 & 8 & 9 & \textbf{13} & \textbf{17} & 18 & Is: RS full (I6, I7), I6 W 12. E: R4 from I2 (W 16). WAW: no wait \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par
+\end{multicols*}
+\newpage
+\sheettitle{05}{Tomasulo (2/2): problem types}{Weight: high \textbar{} Seen: MT P4, F1 P1}
+\begin{glancebox}
+\begin{multicols}{3}
+\gl{Forward row:}{Is $= \max(Is_{prev}+1, D+1, \min W_{holder}+1$ if group full$)$ $\to$ $E = \max(Is+1, W_{prod}+1$ per source, unit free$)$ $\to$ $W = E + L$ (+1 per lost CDB cycle). Producer = last earlier writer.}
+\gl{Unit:}{not pipelined $\to$ busy $E..E+L-1$. CDB wait does not hold unit. Same unit, 2 ready $\to$ oldest.}
+\gl{RS:}{held Is..W inclusive; free from $W+1$. Issue in order: one stall blocks all later.}
+\gl{Reverse:}{$L = W - E$ (no conflict). Pipelined? ready instr delayed to $E_{prev}+L$ $\to$ no. \#RS = holders before late Is (late Is $= \min W_{holder}+1$). ``??'' reg = dest of instr writing in $E-1$. Priority = who writes in shared $E+L$.}
+\gl{Snapshot:}{Q $\to$ older producer. Order = producers first. Executing $\le$ \#RS with 2 values. Tag = RS name. All RS busy since youngest issued $\to$ it was last issued.}
+\gl{Write Result:}{RS with $Q = t$ capture; RF/RAT only if RAT[$r$] $= t$; free RS.}
+\gl{Explain:}{each blank with cycle numbers.}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols*}{3}
+\begin{problemtype}{Tomasulo timing table: find the hidden parameters}{MT P4a-f (also MT P5)}
+\look table Fetch / Decode / Issue / Execute (begin) / Write Result with ``??'' cells; ``single-issue'', ``one adder and one multiplier, each with its own set of RS'', ``only one CDB, broadcast takes an entire cycle''. Blanks + ``Explain:''.\par
+\solve
+\begin{enumerate}
+\item \textbf{Latency} $L = W - E$ of an instruction with no CDB conflict. Check 2 rows agree; take the smallest $W - E$.
+\item \textbf{Pipelined?} Find a unit instruction ready early (no dependence; ready = $Is+1$) but begins later at exactly $E_{prev} + L$ $\to$ \textbf{No}. Begins while previous one still in unit $\to$ \textbf{Yes}.
+\item \textbf{Number of RS} of a type: find a late issue (Is $> D + 1$, not explained by an earlier late issue). Count same-type instructions holding an RS in cycle $D+1$ ($Is \le D$ and $W \ge D+1$). Check: late Is $=$ smallest $W$ of the holders $+ 1$. Check one fewer RS contradicts an earlier issue. No late issue $\to$ ``at least $k$'' ($k$ = max held at once).
+\item \textbf{Begin cycle ``??''}: $E = \max(Is+1,\ W_{prod}+1$ for each source (last \textbf{earlier} writer), unit free$)$. $W = E + L$ unless CDB taken.
+\item \textbf{Hidden source ``??''}: consumer begins later than $Is+1$ and known operands explain. Which instruction writes in $E - 1$? Its destination register = ``??''.
+\item \textbf{CDB priority}: two instructions want the same cycle $E+L$. The one whose $W = E+L$ wins; the other has $W = E+L+1$.
+\end{enumerate}
+\mind Each answer needs cycle numbers (key writes 1-2 sentences). RS holding = Issue..W inclusive. Adder latency on MT = 1.\par
+\trap Using an instruction that lost the CDB for the latency (I3: $13-8 = 5$, wrong). ``Execute'' read as end cycle. Consumer begin in $W_{prod}$ (must be $W_{prod}+1$). RS free in $W$ (it is $W+1$). Producer = first writer of the register (must be last earlier writer).\par
+\eg (MT P4 key: 2 adder RS, MUL L 4 not pipelined, ADD L 1, ADD priority)\par
+\begin{minipage}{\linewidth}
+\begin{tabularx}{\linewidth}{@{}l l c c c c c X@{}}
+\toprule
+ & Instr. & F & D & Is & E & W & Why \\
+\midrule
+I1 & MUL R1,R2,R2 & 1 & 2 & 3 & 4 & 8 & 4 + 4 \\
+I2 & ADD R1,R1,R2 & 2 & 3 & 4 & 9 & 10 & R1 from I1 (W 8) \\
+I3 & MUL R2,R2,R3 & 3 & 4 & 5 & 8 & 13 & mult busy 4-7; wants 12, loses to I4 \\
+I4 & ADD R3,R1,R1 & 4 & 5 & 6 & 11 & 12 & R1 from I2 (W 10) \\
+I5 & MUL R1,R1,R1 & 5 & 6 & 7 & 12 & 16 & R1 from I2 (W 10); mult busy 8-11 \\
+I6 & ADD R2,R3,R4 & 6 & 7 & 11 & \textbf{13} & \textbf{14} & adder RS full (I2, I4) until I2 W 10; R3 from I4 (W 12) \\
+I7 & ADD R1,R5,\textbf{R1} & 7 & 8 & 13 & 17 & 18 & RS full (I4, I6) until I4 W 12; R1 from I5 (W 16) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par
+a) \textbf{4}: I1 executes 4,5,6,7, broadcasts 8. b) \textbf{No}: I3 independent, could begin 6, begins 8 when I1 leaves. c) \textbf{2}: I6 decoded 7, could issue 8; I2 and I4 hold the adder RS; I2 writes 10 $\to$ issue 11. d) \textbf{13}: R3 from I4 (W 12); adder free. e) \textbf{R1}: begins 17, only I5 broadcasts in 16, I5 writes R1 (R2 would give E 15). f) \textbf{ADD}: I3 (8-11) and I4 (11) both want 12; I4 writes 12, I3 13.\par
+Extra (not asked): mult has $\ge 3$ RS (I1, I3, I5 all hold one in cycle 7). I5 begins 12 although I3 broadcasts 13 $\to$ T10.
+\end{problemtype}
+
+\begin{problemtype}{Reservation-station snapshot reasoning}{F1 P1.1-P1.6}
+\look RS table Busy / Op / $V_j$ / $V_k$ / $Q_j$ / $Q_k$; ``any instruction can use any RS'', ``1-wide'', ``do not make any assumptions about the execution latencies''.\par
+\solve
+\begin{enumerate}
+\item Arrow consumer $\to$ each RS in its $Q$ fields. A $Q$ names an \textbf{older} instruction that has not broadcast yet.
+\item \textbf{Issue order} = producers first (topological order of arrows).
+\item \textbf{Executing now ($X$)}: only an RS with both V full can execute. Count them $\to$ $X \le$ that count ($X$ can be 0: unit busy, waits for CDB, or just issued).
+\item \textbf{Broadcast}: value = compute from V values and producers' values (in order). Tag = \textbf{RS name}, not register.
+\item \textbf{``Last issued was one of these?''} All RS busy since the youngest one issued (youngest still waits on the others) $\to$ no free RS $\to$ \textbf{True}. A free RS exists $\to$ False.
+\item \textbf{``Possibly not the last N issued?''} An extra instruction could issue into a freed RS, complete, free it before a later one issued $\to$ \textbf{True} (latencies unknown).
+\end{enumerate}
+\mind $V_j$ = first operand (SUB: $V_j - V_k$; DIV: $V_j / V_k$). A free RS cannot be in any $Q$ (it already broadcast). No cycles of tags; an RS never names itself. Many RS can wait on one tag.\par
+\trap Tag = destination register (wrong). Operand order in SUB. Saying ``X = 1'' exactly.\par
+\eg (F1 P1, no instructor key) RS0 MUL $Q_j$ RS1, $Q_k$ RS2. RS1 ADD $V_j$ 3, $Q_k$ RS2. RS2 SUB $V_j$ 10, $V_k$ 7. 1) \textbf{SUB, ADD, MUL}. 2) $\mathbf{X \le 1}$ (0 or 1): only SUB has both values. 3) SUB $= 10 - 7 = 3$; ADD $= 3 + 3 = 6$; \textbf{MUL $= 6 \times 3 = 18$, tag RS0}. 4) \textbf{ADD 6, tag RS1}. 5) \textbf{True}: all 3 RS busy since MUL issued. 6) \textbf{True}: e.g. SUB issues; Y issues into RS1, completes, frees RS1; then ADD, MUL issue $\to$ last three are Y, ADD, MUL.
+\end{problemtype}
+
+\sect{What delays each stage (check each cell)}
+\begin{itemize}
+\item \textbf{Issue}, earliest $\max(D+1,\ Is_{prev}+1)$. Later if: no free RS of its type $\to$ smallest $W$ of the holders $+1$ (T3, T4); an older instr is stalled $\to$ in order, wait behind it (T1).
+\item \textbf{Execute (begin)}, earliest $Is+1$. Later if: an operand not broadcast yet $\to$ $W_{prod}+1$ (T6); unit not pipelined and busy $\to$ $E_{prev}+L$ (T7); an older \textbf{ready} instr wants the same free unit $\to$ after it (T11).
+\item \textbf{Write Result}, earliest $E+L$. Later if: CDB taken by a higher class (or an older instr of the same class) $\to$ +1 for each lost cycle, can repeat (T9).
+\item \textbf{Never a delay:} WAR, WAW (renaming); a full RS group of another type (unless an older instr waits for it); an instr that waits only for the CDB (unit already free, T10); a producer that wrote before Is (value read at issue).
+\end{itemize}
+
+\begin{problemtype}{Forward timing table (fill Is / Ex / Wr)}{slides}
+\look program + latencies + RS counts + ``pipelined?'' + CDB priority. Columns Is, Ex, Wr (``Comment'').\par
+\solve (per row, top to bottom)
+\begin{enumerate}
+\item Is = max(prev Is + 1, D + 1).
+\item RS check: count same-group instructions with Is $<$ this cycle and $W \ge$ this cycle. Full $\to$ Is $=$ smallest $W$ of the holders $+ 1$. All later rows wait too.
+\item For each source: last \textbf{earlier} writer $\to$ its $W$. Ready $= \max(Is+1, W+1)$.
+\item Unit: not pipelined and busy $\to$ first cycle $\ge E_{prev}+L$. Two ready $\to$ older first.
+\item $W = E + L$. Check CDB for that cycle against \textbf{all} rows (also later rows that finish earlier). Conflict $\to$ priority; loser $+1$, check again.
+\item A row moved $\to$ recheck its consumers.
+\end{enumerate}
+\mind Slide procedure: first guess $E = Is+1$ (``6?'', ``7?'') then push to $W_{prod}+1$. Loads in slides overlap (E 2 and 3, L 2): load unit can start 1 load/cycle (slides do not say why). Exam statement says pipelined or not.\par
+\trap Forgetting RS availability. Forgetting the CDB check on a row far down. WAR/WAW (e.g. ADD.D F6 after DIV reads F6) cause \textbf{no} wait: renaming.\par
+\eg (slides; L: load 2, add 2, mult 10, div 40) Is/Ex/Wr:\par
+\begin{minipage}{\linewidth}
+\begin{tabularx}{\linewidth}{@{}l c c c X@{}}
+\toprule
+Instr. & Is & Ex & Wr & Note \\
+\midrule
+L.D F6,34(R2) & 1 & 2 & 4 & \\
+L.D F2,45(R3) & 2 & 3 & 5 & \\
+MUL.D F0,F2,F4 & 3 & 6 & 16 & F2 W 5 \\
+SUB.D F8,F2,F6 & 4 & 6 & 8 & F2 W 5 \\
+DIV.D F10,F0,F6 & 5 & 17 & 57 & F0 W 16 \\
+ADD.D F6,F8,F2 & 6 & 9 & 11 & F8 W 8 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par
+Conflict example (L: load 2, \textbf{add 1, mult 4}; RS 2 LD / 3 AD / 2 ML): L.D F6,34(R2); ADD.D F2,F0,F10; SUB.D F0,F6,F4; MUL.D F8,F2,F6; L.D F10,28(R4); ADD.D F6,F4,F12. Is/Ex/Wr:\par
+\begin{minipage}{\linewidth}
+\begin{tabularx}{\linewidth}{@{}l c c c c c c@{}}
+\toprule
+Priority & 1 & 2 & 3 & 4 & 5 & 6 \\
+\midrule
+Older first & 1/2/\textbf{4} & 2/3/\textbf{5} & 3/5/6 & 4/6/10 & 5/6/\textbf{8} & 6/7/\textbf{9} \\
+ADD/SUB first & 1/2/\textbf{5} & 2/3/\textbf{4} & 3/6/7 & 4/6/10 & 5/6/\textbf{9} & 6/7/\textbf{8} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par
+Slides stop at ``4?/4? and give \textbf{no CDB priority}: both shown (ADD.D, SUB.D one class). Older first: L.D wins 4 and 8. ADD/SUB first: ADD.D wins 4 and 8.
+\end{problemtype}
+\end{multicols*}
+\end{document}

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 345" width="680" role="img">
+<text class="tb" x="340" y="16">One cache with 8 lines, organized in three ways. Where can block number 12 go?</text>
+<text class="tb" x="130" y="44">Direct-mapped</text>
+<text class="tm ts" x="130" y="62">8 sets of 1 line</text>
+<rect class="b" x="90" y="80" width="80" height="22" rx="4"/>
+<text class="ts" x="130" y="91">line 0</text>
+<polyline class="lm" points="82,82 76,82 76,100 82,100"/>
+<text class="tr tm ts" x="70" y="91">set 0</text>
+<rect class="b" x="90" y="106" width="80" height="22" rx="4"/>
+<text class="ts" x="130" y="117">line 1</text>
+<polyline class="lm" points="82,108 76,108 76,126 82,126"/>
+<text class="tr tm ts" x="70" y="117">set 1</text>
+<rect class="b" x="90" y="132" width="80" height="22" rx="4"/>
+<text class="ts" x="130" y="143">line 2</text>
+<polyline class="lm" points="82,134 76,134 76,152 82,152"/>
+<text class="tr tm ts" x="70" y="143">set 2</text>
+<rect class="b" x="90" y="158" width="80" height="22" rx="4"/>
+<text class="ts" x="130" y="169">line 3</text>
+<polyline class="lm" points="82,160 76,160 76,178 82,178"/>
+<text class="tr tm ts" x="70" y="169">set 3</text>
+<rect class="h" x="90" y="184" width="80" height="22" rx="4"/>
+<text class="ts" x="130" y="195">line 4</text>
+<polyline class="lm" points="82,186 76,186 76,204 82,204"/>
+<text class="tr tm ts" x="70" y="195">set 4</text>
+<rect class="b" x="90" y="210" width="80" height="22" rx="4"/>
+<text class="ts" x="130" y="221">line 5</text>
+<polyline class="lm" points="82,212 76,212 76,230 82,230"/>
+<text class="tr tm ts" x="70" y="221">set 5</text>
+<rect class="b" x="90" y="236" width="80" height="22" rx="4"/>
+<text class="ts" x="130" y="247">line 6</text>
+<polyline class="lm" points="82,238 76,238 76,256 82,256"/>
+<text class="tr tm ts" x="70" y="247">set 6</text>
+<rect class="b" x="90" y="262" width="80" height="22" rx="4"/>
+<text class="ts" x="130" y="273">line 7</text>
+<polyline class="lm" points="82,264 76,264 76,282 82,282"/>
+<text class="tr tm ts" x="70" y="273">set 7</text>
+<text class="ta ts" x="130" y="309.5">12 mod 8 = set 4:</text>
+<text class="ta ts" x="130" y="326.5">one line only</text>
+<text class="tb" x="340" y="44">2-way set-associative</text>
+<text class="tm ts" x="340" y="62">4 sets of 2 lines</text>
+<rect class="h" x="300" y="80" width="80" height="22" rx="4"/>
+<text class="ts" x="340" y="91">line 0</text>
+<rect class="h" x="300" y="102" width="80" height="22" rx="4"/>
+<text class="ts" x="340" y="113">line 1</text>
+<polyline class="lm" points="292,82 286,82 286,122 292,122"/>
+<text class="tr tm ts" x="280" y="102">set 0</text>
+<rect class="b" x="300" y="128" width="80" height="22" rx="4"/>
+<text class="ts" x="340" y="139">line 2</text>
+<rect class="b" x="300" y="150" width="80" height="22" rx="4"/>
+<text class="ts" x="340" y="161">line 3</text>
+<polyline class="lm" points="292,130 286,130 286,170 292,170"/>
+<text class="tr tm ts" x="280" y="150">set 1</text>
+<rect class="b" x="300" y="176" width="80" height="22" rx="4"/>
+<text class="ts" x="340" y="187">line 4</text>
+<rect class="b" x="300" y="198" width="80" height="22" rx="4"/>
+<text class="ts" x="340" y="209">line 5</text>
+<polyline class="lm" points="292,178 286,178 286,218 292,218"/>
+<text class="tr tm ts" x="280" y="198">set 2</text>
+<rect class="b" x="300" y="224" width="80" height="22" rx="4"/>
+<text class="ts" x="340" y="235">line 6</text>
+<rect class="b" x="300" y="246" width="80" height="22" rx="4"/>
+<text class="ts" x="340" y="257">line 7</text>
+<polyline class="lm" points="292,226 286,226 286,266 292,266"/>
+<text class="tr tm ts" x="280" y="246">set 3</text>
+<text class="ta ts" x="340" y="309.5">12 mod 4 = set 0:</text>
+<text class="ta ts" x="340" y="326.5">one of 2 lines</text>
+<text class="tb" x="550" y="44">Fully associative</text>
+<text class="tm ts" x="550" y="62">1 set of 8 lines</text>
+<rect class="h" x="510" y="80" width="80" height="22" rx="4"/>
+<text class="ts" x="550" y="91">line 0</text>
+<rect class="h" x="510" y="102" width="80" height="22" rx="4"/>
+<text class="ts" x="550" y="113">line 1</text>
+<rect class="h" x="510" y="124" width="80" height="22" rx="4"/>
+<text class="ts" x="550" y="135">line 2</text>
+<rect class="h" x="510" y="146" width="80" height="22" rx="4"/>
+<text class="ts" x="550" y="157">line 3</text>
+<rect class="h" x="510" y="168" width="80" height="22" rx="4"/>
+<text class="ts" x="550" y="179">line 4</text>
+<rect class="h" x="510" y="190" width="80" height="22" rx="4"/>
+<text class="ts" x="550" y="201">line 5</text>
+<rect class="h" x="510" y="212" width="80" height="22" rx="4"/>
+<text class="ts" x="550" y="223">line 6</text>
+<rect class="h" x="510" y="234" width="80" height="22" rx="4"/>
+<text class="ts" x="550" y="245">line 7</text>
+<polyline class="lm" points="502,82 496,82 496,254 502,254"/>
+<text class="tr tm ts" x="490" y="168">set 0</text>
+<text class="ta ts" x="550" y="309.5">no index:</text>
+<text class="ta ts" x="550" y="326.5">any of the 8 lines</text>
+</svg>

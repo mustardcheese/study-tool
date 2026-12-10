@@ -1,0 +1,62 @@
+% Shared preamble for all CS 4290 crib sheets. Each sheet starts with \input{cribsheet}.
+% Do not change this file from a sheet. Sheet-local macros go in the sheet.
+\documentclass[8pt]{extarticle}
+\usepackage[letterpaper,landscape,left=0.3in,right=0.3in,top=0.27in,bottom=0.27in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usepackage{multicol,enumitem,booktabs,array,tabularx,xcolor,microtype}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.5pt}
+\setlength{\columnsep}{9pt}
+\setlength{\columnseprule}{0.2pt}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.05}
+\setlist{nosep,leftmargin=*,topsep=1pt,itemsep=0.5pt}
+\raggedbottom
+\sloppy
+\definecolor{glancebg}{RGB}{255,247,214}
+\definecolor{glancefr}{RGB}{150,105,0}
+\definecolor{ptbg}{RGB}{232,241,252}
+\definecolor{ptfr}{RGB}{20,70,140}
+\definecolor{sectbg}{RGB}{225,225,225}
+\definecolor{trapc}{RGB}{170,20,20}
+
+% \sheettitle{lecture number}{title}{right-hand note, e.g. exam weight and where it appeared}
+\newcommand{\sheettitle}[3]{%
+  {\large\bfseries CS 4290 \textbar{} L#1 \textbar{} #2}\hfill{\small #3}\par\vspace{1pt}\hrule height 0.8pt\vspace{3pt}}
+
+% Glance box: full page width, first thing under the title.
+\newtcolorbox{glancebox}[1][AT A GLANCE]{enhanced,colback=glancebg,colframe=glancefr,
+  boxrule=1.1pt,arc=1.5pt,left=3pt,right=3pt,top=2pt,bottom=2pt,boxsep=1pt,
+  fonttitle=\bfseries\small,title={#1},toptitle=0.5pt,bottomtitle=0.5pt,
+  before skip=0pt,after skip=4pt}
+
+% Right-aligned exam reference in a box title: same line if it fits, else flush right on the next line.
+\newcommand{\ptseen}[1]{{\unskip\nobreak\hfil\penalty50\hskip1em\hbox{}\nobreak\hfil\mbox{\normalfont\footnotesize #1}\parfillskip=0pt\finalhyphendemerits=0\par}}
+
+% Glance box item: \gl{Lead term}{fact}. One fact, bold lead-in, hanging indent, never splits across columns.
+\newcommand{\gl}[2]{\par\noindent\begin{minipage}[t]{\linewidth}\raggedright\hangindent=0.9em\hangafter=1\textbf{#1} #2\strut\end{minipage}\par}
+
+% Problem type box: one per exam problem type.
+% Arguments: {name of the type}{where it appeared, e.g. F1 P3, F2 P2 -- or "slides" if no sample exam has it}
+\newtcolorbox{problemtype}[2]{enhanced,breakable,colback=ptbg,colframe=ptfr,
+  boxrule=0.5pt,leftrule=2.5pt,arc=1pt,left=3pt,right=2pt,top=1.5pt,bottom=1.5pt,boxsep=1pt,
+  fonttitle=\bfseries\small,title={PROBLEM TYPE: #1\ptseen{#2}},toptitle=0.3pt,bottomtitle=0.3pt,
+  before skip=3pt,after skip=3pt}
+
+% Section heading inside the columns.
+\newcommand{\sect}[1]{\par\vspace{2.5pt}\colorbox{sectbg}{\parbox{\dimexpr\linewidth-2\fboxsep}{\bfseries\small #1}}\par\nobreak\vskip 1pt\nobreak}
+
+% Labels used inside problem type boxes and elsewhere.
+\newcommand{\look}{\textbf{Look for:} }
+\newcommand{\solve}{\textbf{Solve:} }
+\newcommand{\mind}{\textbf{Keep in mind:} }
+\newcommand{\trap}{\textbf{\color{trapc}Trap:} }
+\newcommand{\eg}{\textbf{Example:} }
+\newcommand{\key}[1]{\textbf{#1}}
+\newcommand{\code}[1]{\texttt{#1}}

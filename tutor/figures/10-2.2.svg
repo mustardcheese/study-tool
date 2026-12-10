@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 250" width="680" role="img">
+<text class="tb" x="340" y="16">Block size 128 bytes = 2^7: the low 7 bits of the address are the block offset</text>
+<rect class="b" x="110" y="40" width="330" height="36" rx="4"/>
+<text class="tb" x="275" y="58">upper 25 bits: which block</text>
+<rect class="h" x="440" y="40" width="130" height="36" rx="4"/>
+<text class="tb" x="505" y="58">offset (7 bits)</text>
+<text class="tr tm" x="100" y="58">address</text>
+<text class="tc" x="340" y="92">0x7fffa3f4  =  block start 0x7fffa380  +  offset 0x74</text>
+<text class="tr tm" x="60" y="150">memory</text>
+<rect class="n" x="70" y="125" width="116" height="50" rx="4"/>
+<text class="" x="128" y="150">…</text>
+<rect class="b" x="186" y="125" width="116" height="50" rx="4"/>
+<text class="tc" x="244" y="141.5">block</text>
+<text class="tc" x="244" y="158.5">0x7fffa300</text>
+<rect class="h" x="302" y="125" width="116" height="50" rx="4"/>
+<text class="tc" x="360" y="141.5">block</text>
+<text class="tc" x="360" y="158.5">0x7fffa380</text>
+<rect class="b" x="418" y="125" width="116" height="50" rx="4"/>
+<text class="tc" x="476" y="141.5">block</text>
+<text class="tc" x="476" y="158.5">0x7fffa400</text>
+<rect class="n" x="534" y="125" width="116" height="50" rx="4"/>
+<text class="" x="592" y="150">…</text>
+<line class="la" x1="407.125" y1="125" x2="407.125" y2="175"/>
+<line class="la" x1="407.125" y1="205" x2="407.125" y2="179"/>
+<polygon class="hda" points="407.1,179.0 403.4,188.3 410.8,188.3"/>
+<text class="ta ts" x="407.125" y="218">byte 0x7fffa3f4 (offset 0x74 = 116)</text>
+<text class="tm ts" x="340" y="240">On a miss the cache gets the full block, not only this byte.</text>
+</svg>

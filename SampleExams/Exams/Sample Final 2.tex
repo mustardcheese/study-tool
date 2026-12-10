@@ -1,0 +1,317 @@
+\documentclass{article}
+\usepackage[letterpaper, portrait, margin=1in]{geometry}
+\usepackage{parskip}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{bchart}
+\usepackage{graphicx}
+\usepackage[shortlabels]{enumitem}
+
+\newcommand{\code}[1]{\textit{#1}}
+
+\title{Sample Final 2}
+\author{Georgia Tech CS 6290}
+\date{April 13, 2024}
+
+\begin{document}
+
+\maketitle
+
+\setcounter{secnumdepth}{0}
+
+\section{Problem 1. [10 points] Caches}
+
+Consider a 8-way set-associative 32KB, VIPT, write-back, write allocate L1 data cache with an LRU replacement policy. The system uses 32-bit virtual and 56 bit physical addresses. The bits of an address are numbered from 0 (least significant bit) to 31 (or 55 for physical address).
+
+A) [5 points] When accessing this cache, different parts of the virtual and physical address are used at different time.
+Answer:
+
+First, we use the \_ (bits \_ through \_) from the \_ address to \_.
+Second, we use the \_ (bits \_ through \_) from the \_ address to \_.
+Finally, we use the \_ (bits \_ through \_) from the \_ address to \_.
+
+B) [5 points] For each 32-byte block of data in the cache, some extra bits (metadata) are kept in the cache. What are these bits and how many meta-data bits altogether does each cache block have?
+
+\section{Problem 1 Solution}
+
+\section{Problem 2. [15 points] More Caches}
+
+A processor has a 16-way set-associative, write-back, write-allocate, physically indexed, 4kB cache with 16-byte lines. Starting with an empty cache (all lines invalid), the processor begins zeroing out the elements of an array that begins at physical address 0x40fbfca8 and is 0x4000 bytes long. Pages are 1MB in size. Each element of the array is four bytes in size and the processor writes a zero into each element from first to last, without accessing any other memory locations.
+
+A) [3 points] By the time the zeroing-out is done, how many cache misses will have occurred?
+
+B) [4 points] Which set in the cache will be the first one to not have any non-valid (empty) lines left? Answer: Set \_.
+
+C) [4 points] By the time the zeroing-out is done, how many write-backs will have occurred?
+
+D) [4 points] What is the tag of the last cache line to be written back to memory?
+
+\section{Problem 2 Solution}
+
+\section{Problem 3. [20 points] Compiler Optimizations for ILP}
+
+We have a VLIW processor with 16 registers and the following units:
+
+1) A branch unit (for branch and jump operations), with a one-cycle latency.
+
+2) A load/store (LW/SW operations) unit, with a six-cycle latency.
+
+3) Two arithmetic units for all other operations, with a two-cycle latency. Each instruction specifies what each of these four units should be doing in each cycle. The processor does not check for dependences nor does it stall to avoid violating program dependences. The program must be written so that all dependences are satisfied. For example, when a load-containing instruction is executed, the next five instructions cannot use that value. If we execute the following loop (each row represents one VLIW instruction), which performs element-wise addition of two 60-element vectors (whose address are in R0 in R1) into a third (address is in R2), where the end address of the result vector is in R3, and each element is a 32-bit integer:
+
+\begin{table}[H]
+\begin{tabular}{|l|l|l|l|l|}
+\hline
+Label & Branch Unit      & LD/ST Unit    & Arith. Unit 1  & Arith. Unit 2 \\ \hline
+Loop: & NOP              & LW R4, 0(R0)  & ADDI R0, R0, 4 & NOP           \\ \hline
+      & NOP              & LW R5, 0(R1)  & ADDI R1, R1, 4 & NOP           \\ \hline
+      & NOP              & NOP           & ADDI R2, R2, 4 & NOP           \\ \hline
+      & NOP              & NOP           & NOP            & NOP           \\ \hline
+      & NOP              & NOP           & NOP            & NOP           \\ \hline
+      & NOP              & NOP           & NOP            & NOP           \\ \hline
+      & NOP              & NOP           & NOP            & NOP           \\ \hline
+      & NOP              & NOP           & ADD R6, R4, R5 & NOP           \\ \hline
+      & NOP              & NOP           & NOP            & NOP           \\ \hline
+      & BNE R2, R3, Loop & SW R6, -4(R2) & NOP            & NOP           \\ \hline
+\end{tabular}
+\end{table}
+
+Note how we increment the vector points while waiting for loads to complete. Also note how each operation reads its source registers in the first cycle of its execution, so we can modify source registers in subsequent cycles. Each operation also writes its result registers in the last cycle, so we can read the old value of the register until then. Overall, this code takes ten cycles per element, for a total of 600 cycles. We will unroll so three old iterations are now one iteration, and then have the compiler schedule the instructions in that (new) loop. What does the new code look like (use only as many instruction slots in the table below as you need) and how many cycles does the entire 60-iteration (20 iterations after unrolling) loop take now?
+Answer: \_ cycles
+Your code for the unrolled loop:
+
+\begin{table}[H]
+\begin{tabular}{|l|l|l|l|l|}
+\hline
+Label & Branch Unit & LD/ST Unit & Arith. Unit 1 & Arith. Unit 2 \\ \hline
+      &             &            &               &               \\ \hline
+      &             &            &               &               \\ \hline
+      &             &            &               &               \\ \hline
+      &             &            &               &               \\ \hline
+      &             &            &               &               \\ \hline
+      &             &            &               &               \\ \hline
+      &             &            &               &               \\ \hline
+      &             &            &               &               \\ \hline
+      &             &            &               &               \\ \hline
+      &             &            &               &               \\ \hline
+      &             &            &               &               \\ \hline
+      &             &            &               &               \\ \hline
+      &             &            &               &               \\ \hline
+      &             &            &               &               \\ \hline
+\end{tabular}
+\end{table}
+
+\section{Problem 4. [25 points] Cache Coherence}
+
+A shared-memory bus-based multiprocessor has two processors. Each processor has a small direct-mapped L1 cache, with only two 8-byte blocks in each cache. All addresses in this problem are 12-bit physical addresses, and all caches are physically indexed and tagged. The MESI coherence protocol is used in this multiprocessor. The initial state for the two caches is with tags of 0 and in I state.
+
+A) [3 points] What is the shortest sequence of accesses that will, starting with the initial state, result in the following cache state:
+
+\begin{table}[H]
+\caption{P0's L1 Cache}
+\begin{tabular}{|l|l|l|}
+\hline
+  & State & Tag \\ \hline
+0 & S     & 1   \\ \hline
+1 & I     & 0   \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{P1's L1 Cache}
+\begin{tabular}{|l|l|l|}
+\hline
+  & State & Tag \\ \hline
+0 & S     & 1   \\ \hline
+1 & I     & 0   \\ \hline
+\end{tabular}
+\end{table}
+
+Sequence of accesses:
+
+\begin{table}[H]
+\begin{tabular}{|l|l|l|l|}
+\hline
+Access \# & Processor 0 or 1? & Load or Store? & Address? \\ \hline
+1         &                   &                &          \\ \hline
+2         &                   &                &          \\ \hline
+3         &                   &                &          \\ \hline
+4         &                   &                &          \\ \hline
+5         &                   &                &          \\ \hline
+\end{tabular}
+\end{table}
+
+Note: The minimum number of accesses is fewer than five. Space for five is provided just in case you need it. Similar extra space is provided in B), C), etc.
+
+B) [4 points] What is the shortest sequence of accesses that will, starting with the initial state, result in the following cache state:
+
+\begin{table}[H]
+\caption{P0's L1 Cache}
+\begin{tabular}{|l|l|l|}
+\hline
+  & State & Tag \\ \hline
+0 & I     & 1   \\ \hline
+1 & I     & 0   \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{P1's L1 Cache}
+\begin{tabular}{|l|l|l|}
+\hline
+  & State & Tag \\ \hline
+0 & M     & 1   \\ \hline
+1 & I     & 0   \\ \hline
+\end{tabular}
+\end{table}
+
+Sequence of accesses:
+
+\begin{table}[H]
+\begin{tabular}{|l|l|l|l|}
+\hline
+Access \# & Processor 0 or 1? & Load or Store? & Address? \\ \hline
+1         &                   &                &          \\ \hline
+2         &                   &                &          \\ \hline
+3         &                   &                &          \\ \hline
+4         &                   &                &          \\ \hline
+5         &                   &                &          \\ \hline
+\end{tabular}
+\end{table}
+
+C) [4 points] What is the shortest sequence of accesses that will, starting with the initial state, result in the following cache state:
+
+\begin{table}[H]
+\caption{P0's L1 Cache}
+\begin{tabular}{|l|l|l|}
+\hline
+  & State & Tag \\ \hline
+0 & I     & 1   \\ \hline
+1 & I     & 0   \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{P1's L1 Cache}
+\begin{tabular}{|l|l|l|}
+\hline
+  & State & Tag \\ \hline
+0 & E     & 1   \\ \hline
+1 & I     & 0   \\ \hline
+\end{tabular}
+\end{table}
+
+Sequence of accesses:
+
+\begin{table}[H]
+\begin{tabular}{|l|l|l|l|}
+\hline
+Access \# & Processor 0 or 1? & Load or Store? & Address? \\ \hline
+1         &                   &                &          \\ \hline
+2         &                   &                &          \\ \hline
+3         &                   &                &          \\ \hline
+4         &                   &                &          \\ \hline
+5         &                   &                &          \\ \hline
+\end{tabular}
+\end{table}
+
+D) [4 points] What is the shortest sequence of accesses that will, starting with the initial state, result in the following cache state:
+
+\begin{table}[H]
+\caption{P0's L1 Cache}
+\begin{tabular}{|l|l|l|}
+\hline
+  & State & Tag \\ \hline
+0 & S     & 1   \\ \hline
+1 & I     & 0   \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{P1's L1 Cache}
+\begin{tabular}{|l|l|l|}
+\hline
+  & State & Tag \\ \hline
+0 & S     & 2   \\ \hline
+1 & I     & 0   \\ \hline
+\end{tabular}
+\end{table}
+
+Sequence of accesses:
+
+\begin{table}[H]
+\begin{tabular}{|l|l|l|l|}
+\hline
+Access \# & Processor 0 or 1? & Load or Store? & Address? \\ \hline
+1         &                   &                &          \\ \hline
+2         &                   &                &          \\ \hline
+3         &                   &                &          \\ \hline
+4         &                   &                &          \\ \hline
+5         &                   &                &          \\ \hline
+\end{tabular}
+\end{table}
+
+E) [5 points] The following state cannot happen:
+
+Explain why:
+
+F) [5 points] The following state cannot happen:
+
+Explain why:
+
+\section{Problem 5. [15 points] Barriers}
+Two shared-memory systems use different implementations of the sense-reversal barrier:
+
+\begin{table}[H]
+\begin{tabular}{|l|l|l|}
+\hline
+Line & Implementation 1:                & Implementation 2:                \\ \hline
+1    & locSens =! locSense;             & locSens != locSens;              \\ \hline
+2    & pthread\_mutex\_lock(cntlock);   & pthread\_mutex\_lock(cntlock);   \\ \hline
+3    & cnt++;                           & cnt++;                           \\ \hline
+4    & pthread\_mutex\_unlock(cntlock); & pthread\_mutex\_unlock(cntlock); \\ \hline
+5    & if (cnt == tot) \{               & if (cnt == tot) \{               \\ \hline
+6    & \textbf{cnt = 0}                 & \textbf{rel = locSense;}         \\ \hline
+7    & \textbf{rel = locSense;}         & \textbf{cnt = 0}                 \\ \hline
+8    & \} else \{                       & \} else \{                       \\ \hline
+9    & while (rel != locSense)          & while (rel != locSense)          \\ \hline
+10   & /* Wait */;                      & /* Wait */;                      \\ \hline
+11   & \}                               & \}                               \\ \hline
+\end{tabular}
+\end{table}
+
+Variable locSens is local in each thread, while cntlock, cnt, tot, and rel are global variables shared by all threads. All these variables start out with zero values, except of course cntlock (which is correctly initialized using pthread\_mutex\_init. Whereas Implementation 1 is correct, Implementation 2 does not. Show a (sequentially consistent) execution order for two threads (tot is 2) in Implementation 2 that leads to incorrect behavior. An execution order (interleaving) can be represented as a sequence of [Core #: Line #] events, using Work. Instead of a line number for actual work between calls to the barrier, e.g. [C1: L1], [C2: L1], [C1: L2,L3,L4], [C2: L2,L3,L4], [C1: L5], [C2: L5], [C1: L6], [C2: L6], [C1: L7], [C2: L7], [C1: Work], [C2: Work],[C1: L1], [C2:L1], etc. leads to correct behavior.
+Interleaving:
+Explain your answer (you do not have to use the entire page, short answers are better):
+
+\section{Problem 5 Solution}
+
+\section{Problem 6. [15 points] Storage}
+
+A 12,000RPM disk drive has 2 platters, with 100,000 tracks per surface, 1,000 sectors per tracks, and 512 data bytes per sector. Each sector also has a 128-bit error detection code that can detect all errors in its sector but cannot correct any errors. The head takes ten microseconds (a 100,000th cylinder, and multi-cylinder movements are done at the same speed (100,000 cylinders per second). The disk controller is very fast (assume zero latency for everything it does) and the I/O bus has very large (assume infinite) bandwidth.
+
+A) [2 point] How many heads does the disk drive have?
+
+Answer: \_ heads
+
+B) [3 points] Assuming that the disk controller and the drive itself are not servicing any other requests, what is the worst-case time needed to read a sector from the disk?
+
+Answer: \_ microseconds. Show your work:
+of a second) to move from one cylinder to an adjacent
+
+C) [3 points] If we use two of these disk drives in a RAID0 configuration, and if the array is full (it contains as much data as its capacity allows), what is the best-case time needed to read all of the data stored in the array?
+
+Answer: \_ microseconds. Show your work:
+
+D) [3 points] If we use five of these disk drives in a RAID5 configuration, and if the array is full (it contains as much data as its capacity allows), what is the best-case time needed to read all of the data stored in the array?
+
+Answer: \_ microseconds. Show your work:
+
+E) [4 points] If we use three of these disk drives in a RAID5 configuration and we are extremely lucky, what is the maximum number of sectors that can be damaged in this array that still allow us to recover all of the data?
+
+Answer: \_ sectors. Show your work:
+
+\section{Problem 6 Solution}
+
+\end{document}

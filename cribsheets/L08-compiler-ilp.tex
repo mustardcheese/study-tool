@@ -1,0 +1,242 @@
+\input{cribsheet}
+\begin{document}
+\sheettitle{08}{Compiler ILP, VLIW (1/2): concepts and reference}{Weight: high \textbar{} Seen: F2 P3}
+\begin{glancebox}
+\begin{multicols}{3}
+\gl{VLIW:}{1 row = 1 VLIW instruction = 1 cycle. 1 column = 1 unit. HW does \textbf{not} check dependences and does \textbf{not} stall: the schedule must be correct.}
+\gl{Latency rule:}{op in row $r$, latency $L$: reads sources in row $r$; writes at the \textbf{end} of row $r+L-1$; first row that can use the result $= r+L$. Rows $r \dots r+L-1$ read the \textbf{old} value.}
+\gl{F2 latencies:}{LW/SW $L=6$ (``the next five instructions cannot use that value'') $\to$ use in row $r+6$. ADD/ADDI $L=2$ $\to$ use in $r+2$. Branch $L=1$.}
+\gl{Pipelined units (assume):}{each unit starts 1 new op per row. F2 does not say it, but its given loop needs it (LW in rows 1 and 2 on the one LD/ST unit).}
+\gl{Unroll $U$:}{iterations $M \to M/U$; pointer increment $\times U$; new registers for each copy; copy $k$ ($k=0..U-1$) offset $= 4k$ if it reads the old pointer, $4k - 4U$ if it reads the new pointer.}
+\gl{Pointer update:}{$R_p \mathrel{+}= D$ moved above a load/store that uses $R_p$ $\to$ new offset $=$ old offset $- D$.}
+\gl{Total cycles:}{rows $\times$ (old iterations $/U$). Speedup $=$ old cycles / new cycles.}
+\gl{Lower bounds:}{chain: last row $\ge$ (row of last load) $+ L_{LD} + L_{ALU}$. Unit: rows $\ge \lceil \#\text{ops of a kind} / \#\text{units of that kind} \rceil$. Build the schedule; if it meets the bound, it is minimal.}
+\gl{Branch:}{in the last row; the ADDI of its pointer starts in row $\le$ last $- L_{ALU}$.}
+\gl{Single-issue:}{cycles per iteration $=$ instructions $+$ stalls.}
+\gl{SW pipelining, $k$ stages:}{body = stage $k$ of iteration $i-(k-1)$, \dots, stage 1 of iteration $i$ (\textbf{last stage first}); body runs $n-(k-1)$ times.}
+\gl{Tree height:}{$n$ operands $\to$ $n-1$ ops; chain height $n-1$ $\to$ min $\lceil \log_2 n \rceil$; only if associative (not FP; C is left-to-right).}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols*}{3}
+\sect{VLIW timing rules and the F2 given loop}
+F2 machine: 16 registers; 1 branch unit ($L=1$, branch and jump); 1 LD/ST unit (LW/SW, $L=6$); 2 arith units (all other ops, $L=2$). Statement: op ``reads its source registers in the first cycle''; ``writes its result registers in the last cycle, so we can read the old value of the register until then''.\par
+Given loop (10 rows $\times$ 60 = 600 cycles):\par
+\small
+\begin{tabularx}{\linewidth}{@{}c >{\raggedright\arraybackslash}p{1.45in} X@{}}
+\toprule
+Row & Ops & Why \\
+\midrule
+1 & \code{LW R4,0(R0); ADDI R0,R0,4} & LW reads old R0 \\
+2 & \code{LW R5,0(R1); ADDI R1,R1,4} & \\
+3 & \code{ADDI R2,R2,4} & new R2 from row 5 \\
+8 & \code{ADD R6,R4,R5} & R5 ready $2+6=8$ \\
+10 & \code{BNE R2,R3,Loop; SW R6,-4(R2)} & R6 ready $8+2$; SW reads new R2 $\to -4$ \\
+\bottomrule
+\end{tabularx}
+\normalsize\par
+ADDI in row $a$ ($L=2$): rows $\le a+1$ read old, rows $\ge a+2$ read new.
+
+\sect{Limited ILP and scheduling}
+\begin{itemize}
+\item Limits: dependence chains $\to$ shorten them (tree height reduction); HW looks at only so many instructions (ROB, RS limits) $\to$ move dependent instructions farther apart (scheduling).
+\item Compiler renaming removes false dependences.
+\item Limited by architected registers: more spills/fills.
+\item Code motion above a branch: needs other registers (R1 $\to$ R8); hoisted LOAD runs also when the branch goes the other way = \textbf{dynamic dead code}.
+\item Branches make scheduling harder: 50-50 branch = no common case $\to$ predication (if-conversion) $\to$ single large block.
+\item Scheduling only inside one iteration; a loop cannot be if-converted $\to$ unrolling, software pipelining.
+\end{itemize}
+
+\sect{Loop unrolling}
+\begin{itemize}
+\item $M$-iteration loop $\to$ $M/N$ iterations. PDF: ``unrolled $N$ times''. pptx: ``unrolled $N-1$ times; unrolled once means $N=2$''. Exam wording: ``three old iterations are now one''.
+\item Benefits: (1) less loop overhead: fewer branches and pointer updates; (2) better scheduling: larger block, no branches inside; (3) removes small loops: no branches in the way for hoisting.
+\item Problems: code bloat; count not a multiple of $N$ (remainder loop: column 3); count not known at compile time; while loop.
+\item Not enough: \code{prod*=a[i]} unrolled $\times$2: \code{LD F0,0(R1); LD F1,8(R1); MUL F7,F7,F0; MUL F7,F7,F1; ADD R1,R1,16; BNE}. ``Need a lot of unrolling to hide load latency''; ``Muls also slow and critical'': F7 chain crosses iterations (loop-carried) $\to$ unrolling does not shorten it. Fix [T3]: $U$ accumulators (each starts at 1), combine after the loop; only if associative (integer yes, FP no).
+\end{itemize}
+
+\sect{Software pipelining}
+\begin{itemize}
+\item Idea: each instruction of the loop body executes operations from different logical iterations. (HW pipeline: stage 4 WB $i$, 3 MEM $i+1$, 2 EX $i+2$, 1 ID $i+3$, 0 IF $i+4$.)
+\item \code{sum+=a[i]*b[i]}: stage 1 loads, stage 2 multiply, stage 3 add to sum. LOAD 3, MUL 3, ADD 1 (``CPI'' = latency).
+\item Problems: code bigger (start-up, finish-up, body a bit larger); eats registers (temporaries; registers play the role of pipeline latches); exit condition needed early (just after stage 1 of the last iteration); works only for loops.
+\end{itemize}
+\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+ & Overlapped operations over time \\
+\midrule
+SW pipelining & ramps up once (start-up code), stays at max, ramps down once (wind-down code) \\
+Loop unrolling & ramps up and down in \textbf{each} unrolled iteration; time at max $\propto$ number of unrolls; small overlap between unrolled iterations \\
+\bottomrule
+\end{tabularx}
+\normalsize
+
+\sect{Other techniques}
+\begin{itemize}
+\item \textbf{Function inlining} (call $\to$ body, ``unrolling a function''). Benefit: no call overhead (CALL/RETN, + mispredictions; argument/return passing; stack allocation; spills/fills of caller/callee-save regs); larger block for scheduling. Problem: register pressure; primarily code bloat; recursive functions?
+\item \textbf{Data speculation:} compiler hoists load above a possibly conflicting store; ``tell HW what we're doing''. Benefit: load starts early, value arrives in time. Problem: store may write the same address.
+\item \textbf{Vectors:} whole vector = one data item (\code{mulv a,b,c}). Benefit: deep pipelining; one fetch/decode/issue $\to$ no loop overhead, no branch prediction; access pattern exposed to HW. Problem: compiler must be good (\code{mulv t,b,c; addv a,t,d}); short vectors: high start-up cost; irregular (control-/pointer-intensive) code very hard.
+\item \textbf{Media extensions:} short vector registers (pixels, 16-bit sound). Benefit: normal units: 64-bit adder = four 16-bit adds. Problem: saturation instead of overflow (16-bit $30000+10000 \to 32767$, not $-25536$).
+\end{itemize}
+\textbf{Speculative load and exceptions:} advanced load may raise an exception that the original code never has $\to$ spec. load does not raise it, it \textbf{poisons} its destination register; check stays where the original load was; poisoned $\to$ re-load (non-speculative) raises the exception if it is real.
+
+\textbf{Hidden slides [T3]:} \code{LD.A} puts address + dest.\ reg in the ALAT (= MCB); a matching store poisons it; \code{CHK.A} $\to$ recovery reload. \textbf{Trace scheduling:} schedule the common-case trace as if no branches; fix-up code if wrong. Amdahl: trace 80\%, 15\% faster $\to 1/(0.2+0.8 \cdot 0.85) = 1.136$; fix-up 30\% slower $\to 1/(0.2 \cdot 1.3 + 0.68) = 1.064$ (hidden slide prints 1.176, 1.110: wrong).
+
+\sect{F2: rows vs. unroll factor [T3]}
+\small
+\begin{tabularx}{\linewidth}{@{}l *{6}{c}@{}}
+\toprule
+$U$ & 1 & 2 & 3 & 4 & 5 & 6 \\
+\midrule
+Rows & 10 & 12 & 14 & 16 & 18 & 20 \\
+Cycles (60 el.) & 600 & 360 & 280 & 240 & 216 & 200 \\
+\bottomrule
+\end{tabularx}
+\normalsize\par
+All meet the lower bound (script). Rows $= 2U+8$ while $2U+8 \ge 3U$ (LD/ST ops), i.e. $U \le 8$; then $3U$. Registers $4+3U \le 16$ $\to$ $U \le 4$; $U=5,6$ need register reuse (e.g.\ sum into a loaded register: $4+2U$). Second LD/ST unit, $U=3$: two loads per row in rows 1-3 $\to$ ADD rows 7-9 $\to$ SW rows 9-11 $\to$ 11 rows, \textbf{220} cycles.
+
+\sect{Build a VLIW schedule row by row}
+(1) Note each register's ready row $=$ producer row $+L$. (2) Row 1, 2, \dots: in each unit put the first op whose sources are ready; 1 op per unit per row. (3) Loads first (LD/ST unit shared with SW) $\to$ ADDs $\to$ SWs; BNE in the last row. (4) Pointer ADDI in row $a$: access in row $\ge a+2$ $\to$ offset $-$ increment. (5) No write (end of row $r+L-1$) before a later read of the old value.
+
+\sect{Worked: unroll $x[i] \mathrel{+}= s$ by 4 [s4--s14]}
+Assume (s4): single issue; slots between: Load$\to$FP +1, FP$\to$Store +2, int$\to$Branch +1; no other delays. s10 corrected (slide prints \code{x[i+1]}):\par
+\begin{minipage}{\linewidth}\raggedright
+\code{for(i=1000;i>0;i-=4)\{x[i]+=s; x[i-1]+=s; x[i-2]+=s; x[i-3]+=s;\}}
+\end{minipage}
+(1) 4 copies, own register each (F0, F4, F6, F8), copy $k$ at offset $-8k$. (2) One \code{DADDUI R1,R1,\#-32} (delete 3). (3) Group: 4 \code{L.D}, 4 \code{ADD.D}, \code{DADDUI}, 4 \code{S.D}, \code{BNE}. (4) \code{S.D} below \code{DADDUI}: $-8k+32 =$ 32, 24, 16, 8. (5) Gaps 3, 4, 4 $\ge$ 1, 2, 1 (L.D$\to$ADD.D, ADD.D$\to$S.D, DADDUI$\to$BNE) $\to$ 0 stalls.\par
+\begin{minipage}{\linewidth}
+\small
+\begin{tabularx}{\linewidth}{@{}X c c c@{}}
+\toprule
+Version & instr + stalls & 4 el. & 1000 el. \\
+\midrule
+s4 original & $5+4=9$ & 36 & 9000 \\
+s5 scheduled & $5+2=7$ & 28 & 7000 \\
+$\times4$, not sched.\ (derived) & $14+13=27$ & 27 & 6750 \\
+$\times4$ scheduled (s12) & $14+0=14$ & 14 & 3500 \\
+\bottomrule
+\end{tabularx}
+\normalsize
+\end{minipage}\par
+Branches $1000 \to 250$. \textbf{Remainder}, $n=1003$ (s14 style, script-checked):\par
+\begin{minipage}{\linewidth}\raggedright
+\code{r=n\%4; for(i=n;i>r;i-=4)\{x[i]+=s; x[i-1]+=s; x[i-2]+=s; x[i-3]+=s;\} for(i=r;i>0;i-{}-) x[i]+=s;}
+\end{minipage}\par
+$250 \cdot 14 + 3 \cdot 7 = 3521$ cycles, 253 branches (s5 loop only: 7021).
+\end{multicols*}
+\newpage
+\sheettitle{08}{Compiler ILP, VLIW (2/2): problem types}{Weight: high \textbar{} Seen: F2 P3}
+\begin{glancebox}
+\begin{multicols}{3}
+\gl{VLIW schedule:}{op row $r$, latency $L$ $\to$ result usable in row $r+L$; rows $r..r+L-1$ read old. F2: LW +6, ADD/ADDI +2.}
+\gl{Order:}{loads (1 per row per LD/ST unit) $\to$ ADD at (later load row $+L_{LD}$) $\to$ SW at (ADD row $+L_{ALU}$), LD/ST free $\to$ BNE in the last SW row.}
+\gl{ADDI placement:}{row $a$ $\to$ new value from row $a+2$. Load pointers late (all loads read old: offsets $0,4,8$). Store pointer early (stores read new: offsets $-12,-8,-4$ for $U=3$). BNE pointer: $a \le$ last $-2$.}
+\gl{Offset:}{reads new pointer $\to$ offset $-$ increment.}
+\gl{Minimum:}{chain: last load row $+L_{LD}+L_{ALU}$; unit: $\lceil$ops/units$\rceil$. F2 $U=3$: $6+6+2 = 14$ rows $\to$ $14 \times 20 = 280$.}
+\gl{Total}{$=$ rows $\times M/U$. Unroll: increment $\times U$, new regs per copy.}
+\gl{Single-issue:}{``+n'' = $n$ slots between producer and consumer; cycles = instr + stalls; s4 9 $\to$ s5 7 $\to$ s12 14 for 4.}
+\gl{SW pipeline:}{start-up (stages $1..k-1$ of iter 0, \dots) $\to$ body: stage $k$ of $i-(k-1)$ \dots stage 1 of $i$ $\to$ finish-up; body $n-(k-1)$ times.}
+\gl{Rename:}{moved writer clobbers a value still needed $\to$ new destination register; update its readers.}
+\gl{Tree height:}{$n-1$ $\to$ $\lceil\log_2 n\rceil$; not for FP.}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols*}{3}
+\begin{problemtype}{VLIW loop unrolling and scheduling}{F2 P3, 20 pts}
+\look table with rows = cycles and columns = units, latencies, ``does not check for dependences nor does it stall'', ``reads \dots first cycle'', ``writes \dots last cycle'', ``unroll so three old iterations are now one'', ``use only as many instruction slots as you need''.\par
+\solve
+\begin{enumerate}
+\item Check the given loop: producer row $+ L \le$ consumer row.
+\item $U$ copies of the chain (LW, LW $\to$ ADD $\to$ SW); new registers each copy ($\le 16$); increments $4 \to 4U$.
+\item Lower bound: chain and unit bounds. One unit, $k$ ops, earliest start $e$ $\to$ last op in row $\ge e+k-1$.
+\item Loads first, one per row per LD/ST unit, element by element.
+\item ADD in first row $\ge$ (later load row) $+ L_{LD}$.
+\item SW in first row $\ge$ ADD row $+ L_{ALU}$ with LD/ST free.
+\item Last SW row = last row; BNE there.
+\item ADDIs in free arith slots: load pointers late (offsets $0,4,8$), store pointer early ($4k-4U$); BNE pointer $a \le$ last $- L_{ALU}$.
+\item Total $=$ rows $\times M/U$ + one-sentence minimality argument.
+\end{enumerate}
+\mind Units pipelined (assumed; the given loop needs it). Store in the last row is correct (completes after the row; given loop does it too). Arith 2 stays empty. Other ADDI rows are correct if offsets agree. Uses R0--R12.\par
+\trap Load result used one row early ($r+5$). Store offset not changed; wrong base register (the key has both). Increment left at 4. Rows $\times$ 60. Two ops in one unit-row. Ops moved into another iteration: exam says schedule ``in that (new) loop''.\par
+\eg Given loop 10 rows $\times$ 60 = 600 cycles. $U=3$ $\to$ 20 iterations. Chain bound: 6 loads, 1 LD/ST unit $\to$ last load row 6 $\to$ ADD row $6+6=12$ $\to$ SW row $12+2=14$. Unit bound: 9 LD/ST ops $\le$ 14. Key has 2 typos; fixed (script-checked): row 5 \code{8(R1)}$\to$\code{8(R0)}, row 10 \code{12(R2)}$\to$\code{-12(R2)}.\par
+\begin{minipage}{\linewidth}
+\small
+\begin{tabular}{@{}c l l l@{}}
+\toprule
+Row & Branch & LD/ST & Arith 1 \\
+\midrule
+1 & & \code{LW R4, 0(R0)} & \code{ADDI R2, R2, 12} \\
+2 & & \code{LW R5, 0(R1)} & \\
+3 & & \code{LW R7, 4(R0)} & \\
+4 & & \code{LW R8, 4(R1)} & \\
+5 & & \code{LW R10, 8(R0)} & \code{ADDI R0, R0, 12} \\
+6 & & \code{LW R11, 8(R1)} & \code{ADDI R1, R1, 12} \\
+7 & & & \\
+8 & & & \code{ADD R6, R4, R5} \\
+9 & & & \\
+10 & & \code{SW R6, -12(R2)} & \code{ADD R9, R7, R8} \\
+11 & & & \\
+12 & & \code{SW R9, -8(R2)} & \code{ADD R12, R10, R11} \\
+13 & & & \\
+14 & \code{BNE R2, R3, Loop} & \code{SW R12, -4(R2)} & \\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{minipage}\par
+Row 1 = label \code{Loop}. ADDI R2 (row 1) $\to$ new R2 from row 3 (stores, BNE). ADDI R0 (row 5) $\to$ loads in rows 1, 3, 5 read old R0. ADDI R1 (row 6) $\to$ loads in rows 2, 4, 6 read old R1. \textbf{Answer: $14 \times 20 =$ 280 cycles.} Why not fewer: 6th load starts in row $\ge 6$ $\to$ value in row 12 $\to$ sum in row 14 $\to$ last store in row $\ge 14$. Speedup $600/280 \approx 2.14$. More arith units: no gain. Other $U$, 2nd LD/ST unit: page 1 (T3).
+\end{problemtype}
+
+\begin{problemtype}{Single-issue stalls, scheduling and unrolling}{slides}
+\look ``single-issue'', ``FP ALU $\to$ Store +2 cycles, Load DW $\to$ FP ALU +1 cycle, Branch +1 cycle'', ``cycles per iteration'', ``hoist'', ``unroll''.\par
+\solve
+\begin{enumerate}
+\item ``+n'' = $n$ slots (instructions or stalls) between producer and consumer. Stalls $= n -$ instructions already between.
+\item Cycles per iteration $=$ instructions $+$ stalls.
+\item Schedule: move independent instructions (pointer update) into stall slots; offset that now reads the updated pointer: new $=$ old $- D$.
+\item Unroll $U$: all loads ($0,-8,-16,\dots$), all ops, one update $U D$, stores (offsets $+|UD|$), BNE. Own register per copy.
+\item Total $=$ cycles $\times$ iterations; remainder loop if $M \bmod U \ne 0$.
+\end{enumerate}
+\mind ``Branch +1'' = ADDUI $\to$ BNE.\par
+\trap S.D offset not changed (0 $\to$ 8) after hoisting ADDUI \#$-8$.\par
+\eg $x[i] = x[i] + s$, 1000 elements.
+\begin{itemize}
+\item s4 (9 cycles): \code{L.D F0,0(R1)} $\cdot$ stall $\cdot$ \code{ADD.D F0,F0,F2} $\cdot$ stall $\cdot$ stall $\cdot$ \code{S.D F0,0(R1)} $\cdot$ \code{ADDUI R1,R1,\#-8} $\cdot$ stall $\cdot$ \code{BNE R1,R2,Loop}.
+\item s5 (7 cycles): \code{L.D F0,0(R1)} $\cdot$ \code{ADDUI R1,R1,\#-8} $\cdot$ \code{ADD.D F0,F0,F2} $\cdot$ stall $\cdot$ stall $\cdot$ \textbf{\code{S.D F0,8(R1)}} $\cdot$ \code{BNE}.
+\item s12 ($\times4$): \code{L.D} F0/F4/F6/F8 at $0,-8,-16,-24$(R1) $\cdot$ 4 $\times$ \code{ADD.D} $\cdot$ \code{DADDUI R1,R1,\#-32} $\cdot$ \code{S.D} at 32, 24, 16, 8(R1) $\cdot$ \code{BNE} = 14 cycles, 0 stalls (derived) $\to$ 3.5 per element. Totals (derived): 9000 / 7000 / 3500; branches 1000 $\to$ 250.
+\item Remainder (derived): 103 iterations, $U=4$ $\to$ 25 + 3 remainder = 28 branches.
+\end{itemize}
+\end{problemtype}
+
+\begin{problemtype}{Software pipelining code (start-up, loop, finish-up)}{slides}
+\look ``software pipelining'', stages named (loads / multiply / add), ``start-up'', ``finish-up''.\par
+\solve
+\begin{enumerate}
+\item Split one iteration into $k$ stages. One temporary for each stage boundary (a1, b1, p2).
+\item Start-up: iteration 0 stages $1..k-1$; iteration 1 stages $1..k-2$; \dots; iteration $k-2$ stage 1.
+\item Loop \code{for(i=k-1; i<n; i++)}: stage $k$ for $i-(k-1)$, \dots, stage 2 for $i-1$, stage 1 for $i$, \textbf{in this order}.
+\item Finish-up: the missing stages of the last $k-1$ iterations.
+\end{enumerate}
+\mind Body runs $n-(k-1)$ times. Each statement reads a temporary from the previous pass, so all stages can start together. An array index in stage $s$ is $i-(s-1)$.\par
+\trap Stage order 1, 2, 3 in the body (= the original loop). Store to \code{c[i]} in the last stage (correct: \code{c[i-2]} for $k=3$).\par
+\eg \code{sum+=a[i]*b[i]}, $n=100$, $k=3$:\par
+\code{p2=a[0]*b[0]; a1=a[1]; b1=b[1];} (start-up: stages 1-2 iter 0, stage 1 iter 1)\par
+\code{for(i=2;i<100;i++)\{ sum+=p2; p2=a1*b1; a1=a[i]; b1=b[i]; \}} (stage 3 iter $i-2$, stage 2 iter $i-1$, stage 1 iter $i$)\par
+\code{sum+=p2; sum+=a1*b1;} (finish-up: stage 3 iter 98; stages 2-3 iter 99). Body runs \textbf{98} times. At $i=50$: iterations 48, 49, 50.
+\end{problemtype}
+
+\begin{problemtype}{Reorder and rename for multiple issue}{slides}
+\look list of register instructions, ``multiple-issue'', ``no stalls'', free registers.\par
+\solve 1. Find true (RAW) dependences. 2. Pair independent instructions. 3. Moved instruction writes a register still read (WAR) or written (WAW) earlier $\to$ new destination register; update its readers. 4. Say where each value now is.\par
+\trap Reorder without renaming. Readers of the renamed register not updated.\par
+\eg A: R1=R2+R3; B: R4=R1$-$R5; C: R1=LOAD 0[R7]; D: R2=R1+R6; E: R6=R3+R5; F: R5=R6$-$R4. Deps A$\to$B, C$\to$D, E$\to$F, B$\to$F. Order A, C, B, E, D, F breaks B and D. Fix: C$'$: \textbf{R8}=LOAD 0[R7]; E$'$: \textbf{R9}=R3+R5; D$'$: R2=R8+R6; F$'$: R5=R9$-$R4. 2-issue: (A,C$'$) (B,E$'$) (D$'$,F$'$) = 3 cycles, no stalls.
+\end{problemtype}
+
+\begin{problemtype}{Tree height reduction}{slides}
+\look a long chain of the same operation, ``shorten the critical path'', ``associativity''.\par
+\solve 1. Count operands $n$: ops $= n-1$, chain height $n-1$. 2. Pair operands in a balanced tree: height $\lceil \log_2 n \rceil$. 3. With unequal latencies, put the slow op near the root.\par
+\trap FP add/multiply are not associative; C defines left-to-right semantics $\to$ not allowed.\par
+\eg $((R2+R3)+R4)+R5$, height 3 $\to$ $(R2+R3)+(R4+R5)$, height 2. 8 operands: 7 $\to$ 3 (derived). Derived: \code{a*b+c+d+e}, MUL 3, ADD 1: left-to-right $3+1+1+1=6$; $(a \cdot b)+((c+d)+e)$: $3+1=4$ cycles.
+\end{problemtype}
+\end{multicols*}
+\end{document}

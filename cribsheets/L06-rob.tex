@@ -1,0 +1,254 @@
+\input{cribsheet}
+\begin{document}
+\sheettitle{06}{ROB (1/2): rules and reference}{Weight: high \textbar{} Seen: MT P5a, MT P5b}
+\begin{glancebox}
+\begin{multicols}{3}
+\gl{ROB:}{FIFO queue, 1 entry per issued instruction, program order; \textbf{head} = oldest. Fields: Type, Dest, Value, Finished.}
+\gl{Tag:}{= \textbf{ROB entry}, not RS. RAT entry = ``ARF'' or a ROB entry.}
+\gl{Issue:}{needs a free RS of the right type \textbf{and} a free ROB entry; else stall (all younger stall too). RAT[dest] $\leftarrow$ new ROB entry.}
+\gl{Exec:}{same as Tomasulo. Consumer begins $\ge W_{prod}+1$.}
+\gl{Write Result:}{CDB $\to$ waiting RS + own ROB entry (value, Finished = 1). \textbf{ARF not written.} RS freed.}
+\gl{Commit:}{head \textbf{and} finished $\to$ ARF (store $\to$ memory); head moves on. RAT[dest] $\leftarrow$ ARF \textbf{only if} RAT[dest] still = this entry.}
+\gl{Commit cycle:}{$C_i = \max(W_i + 1,\ C_{i-1} + 1)$; one commit per cycle (MT P5a key).}
+\gl{Reuse:}{RS free $\to$ reuse in $W+1$. ROB entry free $\to$ reuse in the \textbf{same} cycle $C$ (MT P4c, MT P5b keys).}
+\gl{ROB with $N$ entries:}{instr $i$ gets an entry from cycle $C_{i-N}$ on (derived). Issue = latest of D+1, prev Issue+1, RS free, ROB free.}
+\gl{Order:}{fetch, decode, issue: in order. Exec, write: out of order. Commit: in order $\to$ precise exceptions.}
+\end{multicols}
+\end{glancebox}
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\begin{multicols*}{3}
+\sect{Tomasulo without ROB (L05) vs. with ROB}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth} X X@{}}
+\toprule
+ & Tomasulo (L05) & + ROB (L06) \\
+\midrule
+Temporary name / tag & RS & ROB entry \\
+Issue needs & free RS & free RS + free ROB entry \\
+Write Result writes & waiting RS + ARF (if RAT still names this RS) & waiting RS + own ROB entry; ARF no \\
+ARF updated & at WR, out of order & at Commit, in order \\
+RAT reset to ARF & at WR, if RAT names this RS & at Commit, if RAT names this entry \\
+RS freed / reused & at WR / $W+1$ & same \\
+Entry reused & --- & ROB: same cycle $C$ (MT P5b) \\
+Columns & Is, Ex, WR & + Commit $= \max(W+1, C_{prev}+1)$ \\
+Exceptions, mispredicts & imprecise & precise: act at commit \\
+\bottomrule
+\end{tabularx}
+\normalsize\par
+All L05 timing rules stay (L05 sheet, rules T1-T11).
+
+\sect{Why a ROB}
+\begin{itemize}
+\item \textbf{Problem 1:} RS does 2 jobs (scheduling + renaming name). Scheduling parts (CDB compare, operands) are expensive and needed only before exec, but the RS must stay until WR (name needed to broadcast). Fix: separate renaming from RS (ROB entry = name $\to$ RS can be freed sooner).
+\item \textbf{Problem 2:} out-of-order completion $\to$ exceptions, mispredictions hard. Ex: DIV.D F10 Wr 42; L.D F2, MUL.D F0, SUB.D F8 already wrote by 16; divide-by-zero in 41 $\to$ state not precise. Fix: finish (commit) in program order.
+\end{itemize}
+
+\sect{More than 1 IPC}
+\begin{itemize}
+\item Tomasulo + ROB as described: max sustained \textbf{1 IPC} (one CDB $\to$ one write-back per cycle; one commit per cycle).
+\item Needs: issue $>1$ to RS/ROB; send $>1$ to units (Tomasulo already can); write back $>1$ (more CDBs); commit $>1$.
+\item \textbf{Dual issue:} check RS/ROB for 2 $\to$ issue 0, 1 or 2; in-group RAW check.
+\item \textbf{Multiple CDBs:} works (used today); cost: each RS entry compares each source with each CDB $\to$ area, logic, power.
+\item \textbf{Commit $>1$:} head not done $\to$ nothing; head done, next not $\to$ head only; both done $\to$ both. ROB needs extra read ports, ARF extra write ports.
+\end{itemize}
+
+\sect{Dual rename (2 instructions in one cycle)}
+Dest 1 $\to$ ROB\_tail, dest 2 $\to$ ROB\_tail+1. Sources of instr 1: RAT. Source of instr 2 = dest 1 $\to$ ROB\_tail, else RAT. RAT: dest 2 written last (wins). Hardware: dst1 =? src2L, dst1 =? src2R $\to$ mux picks new ROB entry, not RAT output.\par
+\eg RAT R1 ARF1, R2 ROB17, R3 ARF3, R4 ROB6; free ROB21, 22. \code{R1=R2+R3; R4=R2-R4} $\to$ ROB21 (ROB17, ARF3), ROB22 (ROB17, ROB6). \code{R1=R2+R3; R4=R1-R4} $\to$ ROB22 (\textbf{ROB21}, ROB6), not ARF1.
+
+\sect{Terms and order}
+\small
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+Course & Intel (blue) & Some academics (orange) \\
+\midrule
+Issue & Issue, Alloc & Dispatch \\
+Exec & Dispatch & Issue \\
+Commit & \multicolumn{2}{l}{other names: Complete, Retire, Graduate} \\
+\bottomrule
+\end{tabularx}
+\normalsize\par
+On the exam use course terms. In order: fetch, decode, issue; out of order: exec, write; in order: commit.
+
+\sect{Unified reservation stations}
+Separate RS: MUL RS full $\to$ stall even if ADD RS free; right RS mix depends on program. Unified: one pool, e.g. 5 entries = 5 adds, 5 muls, or any mix. Cost: arbitration more complex; one arbiter per unit; $N$ units $\to$ $N$ RS read ports.
+
+\sect{ROB, PRF, ARF organisations}
+Pictures only (reading derived). \textbf{Case 1} (this lecture): RAT $\to$ ARF or ROB entry; value in ROB until commit. \textbf{Case 2} (Pentium III): ROB10 $\to$ PR10 in a separate PRF; ARF for committed values. \textbf{Case 3} (NetBurst/P4): only a PRF; front-end RAT (R3$\to$PR11, newest) + retirement RAT (R3$\to$PR10, committed).
+
+\sect{Derived rules}
+\begin{itemize}
+\item \textbf{RS vs ROB limit} (ADD 1, MUL 4 not pipelined, 2+2 RS, $N=4$): I1 MUL W8 C9; I2 ADD W6 C10; I3 MUL W12; I4 ADD W14. I5 SUB (D6): RS free 7, ROB free $C_1 = 9$ $\to$ \textbf{Is 9, ROB limit}. I6 ADD (D7): ROB free $C_2 = 10$, RS free 12 (I4, I5 hold both; I5 W11) $\to$ \textbf{Is 12, RS limit}.
+\item \textbf{Min. ROB size} with no ROB stall $= \max_i \#\{j<i: C_j > Is_i\} + 1$. MT table: I7 at 13 $\to$ I3-I6 $\to$ \textbf{5}.
+\item \textbf{Commit width 2:} $C_i = C_{i-1}$ if $W_i + 1 \le C_{i-1}$ and only 1 commit in $C_{i-1}$; else $\max(W_i+1, C_{i-1}+1)$.
+\item \textbf{Load} (s9 asks, no answer; L07 s19): loaded value goes into its ROB entry (dest = register), commits like other writers; reads memory in Exec; also needs an LSQ entry at issue.
+\item \textbf{Exception} (MT P5c): fault = result at WR; act only when at the head (normal commit cycle); flush it + all younger; next cycle fetch handler. Full entry on L07 sheet.
+\end{itemize}
+
+\begin{minipage}[t]{\linewidth}
+\sect{MT P5b cycle by cycle (8 RS, 5 entries; rows 10-11 derived)}
+\small
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X l c@{}}
+\toprule
+Cycle & Event & In ROB (end of cycle) & Used \\
+\midrule
+7 & I5 issues & I1-I5 & 5 (full) \\
+8 & I6 could issue: no entry & I1-I5 & 5 \\
+9 & I1 commits, I6 issues (same cycle) & I2-I6 & 5 \\
+10 & I7 could issue: no entry & I2-I6 & 5 \\
+11 & I2 commits, I7 issues & I3-I7 & 5 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par
+I6 holds its RS from 9 (8 RS: no RS limit). Ex, WR and Commit do not change.\par
+\textbf{Variant} (derived, script-checked; page-2 worked table, 8 RS each): I1-I4 as shown, but I5 issues in 9. ROB size? $\to$ \textbf{3}. I5 could issue in 7 (D6). In 7 and 8 the ROB holds I2, I3, I4 (I1 committed in 6; I3 finished in 7 but commits in 10: \textbf{still counts}). I2 commits in 9 $\to$ I5 issues in 9. (4 entries $\to$ I5 issues in 7.)
+
+\sect{RAT, ROB, ARF before/after: commit and mispredict}
+\begin{minipage}[t]{\linewidth}
+Derived, script-checked. Recovery = ``wait for commit'' (L07 s10); checkpoints (s11): L07 sheet. Start: ARF R1 5, R2 7, R3 1. ROB (head first): ROB3 R1 $= 10$ \checkmark; ROB4 R2 $= 8$ \checkmark; ROB5 BEQ \checkmark{} (mispredicted); ROB6 R1 (wrong path, not finished). RAT R1$\to$ROB6, R2$\to$ROB4, R3$\to$ARF.\par
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth} l >{\raggedright\arraybackslash}X l@{}}
+\toprule
+Step & ROB & RAT & ARF R1 R2 R3 \\
+\midrule
+Start & 3,4,5,6 & R1$\to$6, R2$\to$4 & 5, 7, 1 \\
+ROB3 commits & 4,5,6 & R1 stays ROB6 (newer writer) & \textbf{10}, 7, 1 \\
+ROB4 commits & 5,6 & R2$\to$ARF (named ROB4) & 10, \textbf{8}, 1 \\
+ROB5 BEQ commits & empty & \textbf{all ARF} & 10, 8, 1 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par
+Mispredicted branch at the head: it commits, then flush all younger (ROB6 + its RS); all older are in the ARF $\to$ RAT all ARF; fetch the correct path. ARF does not change.\par
+\trap Restore R1 to 5 (ROB3 committed: 10 stays). Let the wrong-path ROB6 reach the ARF.
+\end{multicols*}
+\newpage
+\setlength{\parskip}{3pt}\setlist{nosep,leftmargin=*,topsep=2pt,itemsep=1.5pt}
+\sheettitle{06}{ROB (2/2): problem types}{Weight: high \textbar{} Seen: MT P5a, MT P5b}
+\begin{glancebox}[HOW TO SOLVE]
+\begin{multicols}{3}
+\gl{Commit, top down:}{$C_1 = W_1 + 1$; $C_i = \max(W_i+1,\ C_{i-1}+1)$. Never $C = W$. Never before an older instruction.}
+\gl{ROB size from a late issue:}{many RS $\to$ RS is not the reason. $Y_0 = \max(D+1,\ Is_{prev}+1)$. Actual $Y > Y_0$ $\to$ ROB full in $Y_0 \dots Y-1$.}
+\gl{Count $N$:}{instructions issued before and not committed in cycle $Y-1$ (finished ones count). Check: $Y$ = commit cycle of the head (same-cycle reuse). Explain with cycle numbers.}
+\gl{Fill a table, per instr:}{$Is = \max(D+1,\ Is_{prev}+1,\ \text{first } W_{holder}+1 \text{ of an RS of this type},\ C_{i-N})$; $E = \max(Is+1,\ W_{prod}+1,\ \text{unit free})$; $W = E + L$ (CDB busy $\to$ wait, priority); $C = \max(W+1, C_{prev}+1)$. Largest bound = the limit.}
+\gl{RS vs ROB:}{RS freed at WR (reuse $W+1$), \textbf{not} at commit. ROB entry reused in the same cycle $C$. A stalled issue stalls all younger.}
+\gl{RAT / ARF:}{Issue: RAT[dest] $\leftarrow$ new entry. Write: value into ROB only. Commit: ARF[dest] $\leftarrow$ value \textbf{always}; RAT $\leftarrow$ ARF only if RAT still = this entry. Compute values in program order.}
+\end{multicols}
+\end{glancebox}
+\begin{multicols*}{3}
+\begin{problemtype}{ROB commit cycles and ROB size from a timing table}{MT P5a, MT P5b}
+\look Tomasulo table (Fetch, Decode, Issue, Execute = \textbf{begin} cycle, Write Result) + empty Commit column. ``With 8 RS of each type, Ix would issue in cycle Y. Size of the ROB?''\par
+\solve
+\begin{enumerate}
+\item Commit, top down: $C_1 = W_1 + 1$; $C_i = \max(W_i+1,\ C_{i-1}+1)$.
+\item ROB size: many RS $\to$ RS is not the reason. Earliest issue $Y_0 = \max(D+1,\ Is_{prev}+1)$. Actual $Y > Y_0$ $\to$ ROB full in $Y_0 \dots Y-1$.
+\item $N$ = instructions issued before and not committed in cycle $Y-1$ (finished ones count).
+\item Check: $Y$ = commit cycle of the head (same-cycle reuse).
+\item Explain with cycle numbers (the key does).
+\end{enumerate}
+\mind Finished instructions keep their entry until commit. RS rule does not change ($W+1$). Same processor $\to$ same Ex and WR values.\par
+\trap $C = W$ (must be $\ge W+1$). Commit a finished instruction before an older one. Reuse a ROB entry in $C+1$ $\to$ off by one ($N=5$ would give $Y=10$, not 9). MT P5a is all-or-nothing: check each value twice.\par
+\eg MT P5 (key). WR: I1 8, I2 10, I3 13, I4 12, I5 16, I6 14, I7 18.\par
+a) Commit: I1 \textbf{9}, I2 \textbf{11}, I3 \textbf{14}, I4 \textbf{15} (WR 12 but I3 commits 14), I5 \textbf{17}; I6 18, I7 19.\par
+b) 8 RS: I6 decoded 7 $\to$ could issue 8; issues 9. Cycle 8: ROB holds I1-I5 (issued 3-7, first commit 9) $\to$ full. I1 commits 9, I6 issues 9 $\to$ \textbf{5 entries}. (Derived: then I7 issues 11, when I2 commits.)
+\end{problemtype}
+
+\begin{problemtype}{Fill a timing table with a ROB; RS or ROB limit}{slides}
+\look latencies, RS per unit, ROB entries $N$, CDB priority, program; empty Issue/Exec/Write/Commit.\par
+\solve per instruction, in program order:
+\begin{enumerate}
+\item $Is$ = latest of: $D+1$; $Is_{prev}+1$; first free RS of this type ($W_{holder}+1$); $C_{i-N}$ (ROB, derived).
+\item $E = \max(Is+1,\ W_{prod}+1 \text{ per source},\ \text{unit free})$.
+\item $W = E + L$ if the CDB is free, else wait (priority).
+\item $C = \max(W+1,\ C_{prev}+1)$.
+\item Late issue: the bound that is largest is the limit.
+\end{enumerate}
+\mind A stalled issue stalls all younger instructions. ``Bypass and select in the same cycle'' = consumer begins in $W+1$.\par
+\trap Forget the ROB bound. Free the RS at commit (wrong: at WR).\par
+\begin{minipage}[t]{\linewidth}
+\eg s16 (Add 1, Mult 10, Div 40; 3 adder RS, 2 Mul/Div RS = table rows on s13; 6 ROB entries). MUL begins 3 while DIV runs 2-41 $\to$ MUL and DIV do not block each other (derived reading). s15 prints SUB Wr 28: typo ($26+1 = 27$, s16).\par
+\small
+\begin{tabularx}{\linewidth}{@{}l c c c c X@{}}
+\toprule
+Inst & Is & Ex & Wr & C & Why \\
+\midrule
+DIV R2,R3,R4 & 1 & 2 & 42 & 43 & $2+40$ \\
+MUL R1,R5,R6 & 2 & 3 & 13 & 44 & waits DIV commit \\
+ADD R3,R7,R8 & 3 & 4 & 5 & 45 & \\
+MUL R1,R1,R3 & 14 & 15 & 25 & 46 & both Mul/Div RS held (DIV, MUL W13) $\to$ 13+1 \\
+SUB R4,R1,R5 & 15 & 26 & 27 & 47 & in-order issue; R1 W25 \\
+ADD R1,R4,R2 & 16 & 43 & 44 & 48 & R2 from DIV W42 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{problemtype}
+
+\begin{problemtype}{RAT and ARF contents during commit}{slides}
+\look start ARF values, RAT, ``contents at end of cycle X'', ``ROBk commits: what changes?''\par
+\solve
+\begin{enumerate}
+\item Issue: RAT[dest] $\leftarrow$ new entry (newest writer wins). Source: RAT = ARF $\to$ ARF value; ROB entry finished $\to$ value from ROB; else the tag.
+\item Write: value into the ROB only.
+\item Commit (program order): ARF[dest] $\leftarrow$ value \textbf{always}; RAT[dest] $\leftarrow$ ARF only if RAT[dest] = this entry.
+\item Compute values in program order.
+\end{enumerate}
+\mind A register with several writers: ARF takes each value in program order; RAT changes only at the last writer's commit.\par
+\trap Skip the ARF write because the RAT names a newer entry. Clear the RAT at each commit. Write the ARF at WR.\par
+\eg Table of the previous type. Start R1 $-$23, R2 16, R3 45, R4 5, R5 3, R6 4, R7 1, R8 2. After all issued (16): R1$\to$ROB6, R2$\to$ROB1, R3$\to$ROB3, R4$\to$ROB5. Commits:\par
+\small
+\begin{tabularx}{\linewidth}{@{}c l X@{}}
+\toprule
+Cycle & Commit & Effect \\
+\midrule
+43 & ROB1 R2 & $= 45/5 = 9$, RAT R2$\to$ARF \\
+44 & ROB2 R1 & $= 12$, RAT stays ROB6 \\
+45 & ROB3 R3 & $= 3$, $\to$ ARF \\
+46 & ROB4 R1 & $= 36$, stays \\
+47 & ROB5 R4 & $= 33$, $\to$ ARF \\
+48 & ROB6 R1 & $= 42$, $\to$ ARF \\
+\bottomrule
+\end{tabularx}
+\normalsize\par
+Final: \textbf{R1 42, R2 9, R3 3, R4 33}, R5-R8 same; RAT all ARF.
+\end{problemtype}
+
+\sect{Steps: smallest ROB from a timing table (derived)}
+\begin{enumerate}
+\item Fill Commit: $C_i = \max(W_i+1,\ C_{i-1}+1)$.
+\item For each $i$, in cycle $Is_i$ count the older $j$ with $C_j > Is_i$ (they hold an entry; $C_j = Is_i$ is free: same-cycle reuse).
+\item Add 1 for $i$ itself. $N_{min}$ = the largest value. Formula: $\max_i \#\{j<i: C_j > Is_i\} + 1$.
+\item Check: $Is_i \ge C_{i-N}$ for each $i$. With $N_{min}-1$ the worst $i$ issues later ($C_{i-N}$) $\to$ timing changes.
+\item ``With many RS, $I_x$ issues in $Y$'' (MT P5b): $N$ = entries in use in cycle $Y-1$; $Y$ = a commit cycle.
+\end{enumerate}
+
+\sect{Worked table with a ROB (derived, script-checked)}
+1 adder (ADD/SUB, latency 1), 1 multiplier (latency 3, not pipelined), 2 adder RS, 2 MUL RS, 1 CDB, \textbf{MUL has CDB priority}, older first for a unit. Large ROB. $F = i$, $D = F+1$.\par
+\begin{minipage}[t]{\linewidth}
+\small
+\begin{tabularx}{\linewidth}{@{}l X c c c c c c@{}}
+\toprule
+ & Instruction & F & D & Is & E & W & C \\
+\midrule
+I1 & ADD R4,R6,R1 & 1 & 2 & 3 & 4 & 5 & \textbf{6} \\
+I2 & MUL R3,R1,R3 & 2 & 3 & 4 & 5 & 8 & \textbf{9} \\
+I3 & SUB R4,R1,R6 & 3 & 4 & 5 & 6 & 7 & \textbf{10} \\
+I4 & ADD R4,R3,R5 & 4 & 5 & 6 & 9 & 10 & \textbf{11} \\
+I5 & MUL R2,R2,R5 & 5 & 6 & 7 & 8 & 11 & \textbf{12} \\
+I6 & SUB R3,R6,R1 & 6 & 7 & 8 & 10 & 12 & \textbf{13} \\
+I7 & ADD R1,R2,R2 & 7 & 8 & 11 & 12 & 13 & \textbf{14} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par
+\textbf{Why} (each delayed cell):
+\begin{itemize}
+\item I3 C10: W7, but waits for I2 (C9).
+\item I4 E9: R3 from I2 (W8).
+\item I6 E10: adder goes to the older I4 in 9 (T11).
+\item I6 W12: wants 11, loses the CDB to I5 (MUL priority).
+\item I7 Is11: D8, but I4 (W10) and I6 (W12) hold both adder RS $\to$ 10+1.
+\item Not delayed: I5 E8, I7 E12 $= Is+1$ (multiplier free from 8; R2 ready, W11). Check $Is+1$ first.
+\end{itemize}
+\textbf{Q1} Commit cycles? $\to$ C column: 6, 9, 10, 11, 12, 13, 14.\par
+\textbf{Q2} Smallest ROB with the same timing? $\to$ \textbf{5}. In cycle 8 I6 issues; I2-I5 (C 9-12) still hold entries $\to$ 4 + 1. Others need less: I5 in 7: I2-I4 + 1 = 4; I7 in 11: I5, I6 + 1 = 3.\par
+\textbf{Q3} With 4 entries? I6 issues in 9 = $C_{I2}$ (same-cycle reuse); all other cells stay the same.
+\end{multicols*}
+\end{document}

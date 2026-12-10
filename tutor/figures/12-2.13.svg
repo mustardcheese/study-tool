@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 290" width="680" role="img">
+<text class="tb" x="340" y="16">RAID 4, a small write to D0: 2 reads and 2 writes, on 2 disks</text>
+<rect class="h" x="60" y="40" width="80" height="54" rx="4"/>
+<text class="ts tb" x="100" y="58.5">D0</text>
+<text class="ts tb" x="100" y="75.5">data disk</text>
+<rect class="b" x="180" y="40" width="80" height="54" rx="4"/>
+<text class="ts" x="220" y="58.5">D1</text>
+<text class="ts" x="220" y="75.5">data disk</text>
+<rect class="b" x="300" y="40" width="80" height="54" rx="4"/>
+<text class="ts" x="340" y="58.5">D2</text>
+<text class="ts" x="340" y="75.5">data disk</text>
+<rect class="b" x="420" y="40" width="80" height="54" rx="4"/>
+<text class="ts" x="460" y="58.5">D3</text>
+<text class="ts" x="460" y="75.5">data disk</text>
+<rect class="h" x="560" y="40" width="80" height="54" rx="4"/>
+<text class="ts tb" x="600" y="58.5">P</text>
+<text class="ts tb" x="600" y="75.5">parity disk</text>
+<text class="tm ts" x="340" y="110">D1, D2 and D3 are not accessed</text>
+<rect class="g" x="170" y="190" width="340" height="44" rx="4"/>
+<text class="tc tb" x="340" y="212">new P = old P XOR old D0 XOR new D0</text>
+<line class="la" x1="80" y1="96" x2="200" y2="188"/>
+<polygon class="hda" points="200.0,188.0 194.9,179.4 190.4,185.3"/>
+<text class="tr ta ts" x="74" y="141.5">1  read</text>
+<text class="tr ta ts" x="74" y="158.5">old D0</text>
+<line class="lg" x1="215" y1="188" x2="110" y2="96"/>
+<polygon class="hdg" points="110.0,96.0 114.5,104.9 119.4,99.3"/>
+<text class="tl tg ts" x="196" y="132">3  write new D0</text>
+<line class="la" x1="600" y1="96" x2="480" y2="188"/>
+<polygon class="hda" points="480.0,188.0 489.6,185.3 485.1,179.4"/>
+<text class="tl ta ts" x="606" y="141.5">2  read</text>
+<text class="tl ta ts" x="606" y="158.5">old P</text>
+<line class="lg" x1="465" y1="188" x2="572" y2="96"/>
+<polygon class="hdg" points="572.0,96.0 562.5,99.2 567.4,104.9"/>
+<text class="tr tg ts" x="486" y="132">4  write new P</text>
+<text class="tx ts" x="340" y="256">Each write uses the parity disk: two writes cannot go in parallel.</text>
+<text class="tx ts" x="340" y="274">The parity disk is the bottleneck of RAID 4.</text>
+</svg>
